@@ -20,6 +20,12 @@ export const restaurantsKeys = {
     longitude,
     radius,
   ],
+  sameAddress: (address, city) => [
+    ...restaurantsKeys.all(),
+    "same-address",
+    address,
+    city,
+  ],
   photos: () => [...restaurantsKeys.all(), "photos"],
   photoList: (filters, sortBy, page, size) => [
     ...restaurantsKeys.photos(),

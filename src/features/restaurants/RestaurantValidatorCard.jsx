@@ -32,6 +32,8 @@ import StopsList from "./StopsList";
 import RestaurantPhotoGallery from "./RestaurantPhotoGallery";
 import SetAsideRestaurantWindow from "./SetAsideRestaurantWindow";
 import { useNearbyRestaurants } from "./useNearbyRestaurants";
+import { useSameAddressRestaurants } from "./useSameAddressRestaurants";
+import SameAddressWarnings from "./SameAddressWarnings";
 import { useFeatureRestaurantPhoto } from "./useFeatureRestaurantPhoto";
 import { useModerateRestaurantPhoto } from "./useModerateRestaurantPhoto";
 import AddRestaurantPhotoButtons from "./AddRestaurantPhotoButtons";
@@ -241,7 +243,10 @@ function RestaurantValidatorCard({
     DUPLICATE_RADIUS_METERS,
   );
   const duplicates = closeOnes.filter((other) => other.id !== restaurant.id);
+  const { deleted: deletedAtAddress, contacted: contactedAtAddress } =
+    useSameAddressRestaurants(restaurant);
   const hasMenuPhoto = photos.some((photo) => photo.kind === "MENU");
+  const lacksMenuPhoto = values.vegan_status === "VEGAN_OPTIONS" && !hasMenuPhoto;
 
   const { fetchAddress, isFetchingAddress } = useReverseGeocode();
 
@@ -263,8 +268,14 @@ function RestaurantValidatorCard({
   return (
     <Card>
       {(duplicates.length > 0 ||
-        (values.vegan_status === "VEGAN_OPTIONS" && !hasMenuPhoto)) && (
+        deletedAtAddress.length > 0 ||
+        contactedAtAddress.length > 0 ||
+        lacksMenuPhoto) && (
         <FullWidth>
+          <SameAddressWarnings
+            deleted={deletedAtAddress}
+            contacted={contactedAtAddress}
+          />
           {duplicates.length > 0 && (
             <Admonition variation="danger" icon="warning">
               Doublon possible à moins de {DUPLICATE_RADIUS_METERS} m :{" "}
@@ -273,7 +284,7 @@ function RestaurantValidatorCard({
                 .join(", ")}
             </Admonition>
           )}
-          {values.vegan_status === "VEGAN_OPTIONS" && !hasMenuPhoto && (
+          {lacksMenuPhoto && (
             <Admonition variation="warning" icon="warning">
               Aucune photo du menu : l&apos;option végane ne peut pas être
               vérifiée.

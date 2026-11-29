@@ -35,6 +35,8 @@ import { useReverseGeocode } from "@/features/shops/useReverseGeocode";
 import UserInfo from "@/features/users/UserInfo";
 
 import NearbyRestaurantsLayer from "./NearbyRestaurantsLayer";
+import SameAddressWarnings from "./SameAddressWarnings";
+import { useSameAddressRestaurants } from "./useSameAddressRestaurants";
 import OpeningHoursEditor from "./OpeningHoursEditor";
 import { withKey } from "./openingHours";
 import {
@@ -172,6 +174,8 @@ function RestaurantEditForm({ restaurant, history }) {
     deletePhoto,
   } = useModerateRestaurantPhoto();
   const { fetchAddress, isFetchingAddress } = useReverseGeocode();
+  const { deleted: deletedAtAddress, contacted: contactedAtAddress } =
+    useSameAddressRestaurants(restaurant);
 
   const [initialValues] = useState(() => toFormValues(restaurant));
   const [values, setValues] = useState(initialValues);
@@ -276,6 +280,11 @@ function RestaurantEditForm({ restaurant, history }) {
           <UserInfo userId={restaurant.created_by} />
         </DataItem>
       )}
+
+      <SameAddressWarnings
+        deleted={deletedAtAddress}
+        contacted={contactedAtAddress}
+      />
 
       {hasStops ? (
         <Card>
