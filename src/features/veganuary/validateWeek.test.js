@@ -43,6 +43,7 @@ describe("validateWeek", () => {
             info([
               { type: "video", src: "x" },
               { type: "app_link", label: "Go", target: "nowhere" },
+              { type: "grid", columns: 0, items: [{ label: "Carte" }] },
             ]),
             { type: "game" },
           ],
@@ -52,6 +53,7 @@ describe("validateWeek", () => {
     expect(errors.map((error) => error.message)).toEqual([
       "Type de bloc inconnu : « video »",
       "Lien vers l'app inconnu : « nowhere »",
+      "« columns » doit être un nombre entier de 1 à 4",
       "Type de page inconnu : « game »",
     ]);
     expect(errors[0].path).toBe("Jour 1 › Page 1 › Bloc 1");

@@ -93,6 +93,16 @@ export function validateWeek(week, { number } = {}) {
       case "grid":
         if (!Array.isArray(block.items) || block.items.length === 0)
           return fail(path, "Une grille a besoin de cartes (« items »)");
+        // The app lays the cards out `columns` at a time (1 to 4)
+        if (
+          block.columns !== undefined &&
+          !(
+            Number.isInteger(block.columns) &&
+            block.columns >= 1 &&
+            block.columns <= 4
+          )
+        )
+          fail(path, "« columns » doit être un nombre entier de 1 à 4");
         block.items.forEach((item, i) => {
           const itemPath = [...path, `Carte ${i + 1}`];
           requireString(item, "label", itemPath);
