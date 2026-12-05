@@ -35,6 +35,7 @@ const ICON_COMPONENTS = {
 // States with a dedicated one-by-one tool link to it, others to the filtered product list.
 const STATE_TOOLS = {
   CREATED: { to: "/verifications", role: "contributor" },
+  NEED_CONTACT: { to: "/contact-session", role: "contributor" },
   WAITING_PUBLISH: { to: "/publications", role: "admin" },
 };
 

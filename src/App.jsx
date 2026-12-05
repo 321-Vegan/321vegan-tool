@@ -20,6 +20,7 @@ import ApiClients from "@/pages/ApiClients";
 import Brand from "@/pages/Brand";
 import Brands from "@/pages/Brands";
 import Checkings from "@/pages/Checkings";
+import ContactSession from "@/pages/ContactSession";
 import Cosmetics from "@/pages/Cosmetics";
 import Dashboard from "@/pages/Dashboard";
 import ErrorReports from "@/pages/ErrorReports";
@@ -172,6 +173,14 @@ function App() {
                   element={
                     <ProtectedRouteRole role="contributor">
                       <Checkings />
+                    </ProtectedRouteRole>
+                  }
+                />
+                <Route
+                  path="contact-session"
+                  element={
+                    <ProtectedRouteRole role="contributor">
+                      <ContactSession />
                     </ProtectedRouteRole>
                   }
                 />

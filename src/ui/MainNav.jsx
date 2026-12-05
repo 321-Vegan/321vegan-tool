@@ -158,7 +158,7 @@ function MainNav() {
                 </li>
               )}
               <li>
-                <NestedNavLink to="/checkings">
+                <NestedNavLink to="/contact-session">
                   <HiOutlineEnvelope /> <span>Contacts</span>
                 </NestedNavLink>
               </li>
