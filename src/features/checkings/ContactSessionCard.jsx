@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 
 import ButtonGroup from "@/ui/ButtonGroup";
@@ -12,11 +12,12 @@ import ProductLockedBox from "@/features/products/ProductLockedBox";
 import UpdateProductForm from "@/features/products/UpdateProductForm";
 import { useProductByEan } from "@/features/products/useProductByEan";
 import { useProductLock } from "@/features/products/useProductLock";
-import CreateCheckingForm from "./CreateCheckingForm";
 import GenerateCheckingMessage from "./GenerateCheckingMessage";
 import { isToContact } from "./useContactSessionProducts";
+import { useCreateChecking } from "./useCreateChecking";
+import { useUpdateProduct } from "@/features/products/useUpdateProduct";
 
-import { HiOutlineForward } from "react-icons/hi2";
+import { HiOutlineCheck, HiOutlineForward } from "react-icons/hi2";
 
 // Session action bar: product edition on the left, contact actions in the
 // middle, validation on the right — the reading order matches the workflow.
@@ -32,6 +33,13 @@ const SessionActions = styled.div`
 // with the session actions below.
 function ContactSessionCard({ ean, onClose, onSkip }) {
   const { isPending, product, refetch } = useProductByEan(ean);
+  const { isCreating, createChecking } = useCreateChecking();
+  const { isUpdating, updateProduct } = useUpdateProduct();
+
+  // Soft confirmation for the contact registration: the first click switches
+  // the button to a confirmation label, the second one sends. The state is
+  // local to the card, which is remounted for each product (keyed by ean).
+  const [isConfirmingContact, setIsConfirmingContact] = useState(false);
 
   // Contacted (by the contributor or someone else) or changed since the
   // session started: go to the next product
@@ -64,6 +72,31 @@ function ContactSessionCard({ ean, onClose, onSkip }) {
 
   const { brand } = product;
 
+  // The contact is dated now, the product state changes and the card moves
+  // on to the next product.
+  function handleRegisterContact() {
+    if (!isConfirmingContact) {
+      setIsConfirmingContact(true);
+      return;
+    }
+
+    createChecking(
+      {
+        requested_on: new Date(),
+        product_id: product.id,
+        response: product.problem_description,
+      },
+      {
+        onSuccess: () => {
+          updateProduct({
+            newData: { ...product, state: "WAITING_BRAND_REPLY" },
+            id: product.id,
+          });
+        },
+      },
+    );
+  }
+
   return (
     <>
       <ProductInfo product={product} />
@@ -91,21 +124,21 @@ function ContactSessionCard({ ean, onClose, onSkip }) {
             )}
           </ButtonGroup>
 
-          {/* Validation de la prise de contact */}
-          <Modal.Open opens="register-contact">
-            <Button $variation="confirm">
-              Enregistrer une prise de contact <HiOutlineForward />
-            </Button>
-          </Modal.Open>
+          {/* Validation de la prise de contact : un clic arme, deux clics envoient */}
+          <Button
+            $variation="confirm"
+            onClick={handleRegisterContact}
+            disabled={isCreating || isUpdating}
+          >
+            {isConfirmingContact
+              ? "Confirmer la prise de contact"
+              : "Enregistrer une prise de contact"}
+            {isConfirmingContact ? <HiOutlineCheck /> : <HiOutlineForward />}
+          </Button>
         </SessionActions>
 
         <Modal.Window name="generate-message">
           <GenerateCheckingMessage product={product} />
-        </Modal.Window>
-
-        {/* Once saved, the product is no longer to contact: the card moves on */}
-        <Modal.Window name="register-contact">
-          <CreateCheckingForm product={product} />
         </Modal.Window>
 
         <Modal.Window name="edit">
