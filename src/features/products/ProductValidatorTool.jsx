@@ -1,9 +1,9 @@
 import { useState, useCallback } from "react";
-import styled from "styled-components";
 
-import Button from "@/ui/Button";
-import Heading from "@/ui/Heading";
+import { shuffle } from "@/utils/helpers";
+
 import Spinner from "@/ui/Spinner";
+import SessionCompleted from "@/ui/SessionCompleted";
 
 import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
 import { useValidatorProducts } from "./useValidatorProducts";
@@ -11,23 +11,6 @@ import ValidatorSetup from "./ValidatorSetup";
 import ValidatorProgress from "@/ui/ValidatorProgress";
 import ProductRegister from "./ProductRegister";
 import ProductPublisherCard from "./ProductPublisherCard";
-
-const CompletedContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2.4rem;
-  padding: 4.8rem 2.4rem;
-  background-color: var(--color-grey-0);
-  border: 1px solid var(--color-grey-100);
-  border-radius: var(--border-radius-md);
-  text-align: center;
-`;
-
-const CompletedText = styled.p`
-  font-size: 1.6rem;
-  color: var(--color-grey-600);
-`;
 
 // "validate" goes through scanned products (CREATED),
 // "publish" goes through products waiting to be published (WAITING_PUBLISH, admin only).
@@ -71,14 +54,8 @@ function ProductValidatorTool({ mode = "validate" }) {
         ? products?.filter((p) => statuses.includes(p.status)) || []
         : products || [];
 
-    const shuffled = [...filtered];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-
     setSelectedStatuses(statuses);
-    setProductSnapshot(shuffled);
+    setProductSnapshot(shuffle(filtered));
     setCurrentIndex(0);
     setPhase("validating");
   }
@@ -134,15 +111,7 @@ function ProductValidatorTool({ mode = "validate" }) {
   }
 
   if (phase === "completed") {
-    return (
-      <CompletedContainer>
-        <Heading as="h2">{completedTitle}</Heading>
-        <CompletedText>
-          La session est terminée. Merci infiniement pour votre contribution 💚
-        </CompletedText>
-        <Button onClick={handleRestart}>Retour</Button>
-      </CompletedContainer>
-    );
+    return <SessionCompleted title={completedTitle} onBack={handleRestart} />;
   }
 
   const currentProduct = productSnapshot[currentIndex];

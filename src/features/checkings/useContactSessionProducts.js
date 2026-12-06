@@ -1,10 +1,12 @@
-import { useQuery, useQueries, keepPreviousData } from "@tanstack/react-query";
+import { useQueries, keepPreviousData } from "@tanstack/react-query";
 
 import { getSearchProducts } from "@/services/apiProducts";
 import { productsKeys } from "@/features/products/queryKeyFactory";
 
 // 20 products per session is already a lot of brand contacts for a single contributor.
-const SESSION_PAGE_SIZE = 20;
+export const SESSION_PAGE_SIZE = 20;
+
+const SORT_BY = "requested_on-desc";
 
 // Only products that still need to be contacted: NEED_CONTACT everywhere,
 // plus TO_INVESTIGATE ("Cosmétique à vérif") for cosmetic and household products.
@@ -17,8 +19,11 @@ const TYPE_STATES = {
   HOUSEHOLD: ["NEED_CONTACT", "TO_INVESTIGATE"],
 };
 
-// brand_contact only accepts email/form/none (no "not none" operator),
-// so "with contact" is always computed as total minus "none".
+// brand_contact takes a single value among email/form/none (no "not none"
+// operator): "with contact" is fetched as the email list plus the form list,
+// and counted as total minus "none".
+const EMAIL_FILTER = { field: "brand_contact", value: "email" };
+const FORM_FILTER = { field: "brand_contact", value: "form" };
 const NO_CONTACT_FILTER = { field: "brand_contact", value: "none" };
 
 export const CONTACT_OPTIONS = {
@@ -26,24 +31,10 @@ export const CONTACT_OPTIONS = {
   WITHOUT_CONTACT: "Sans contact",
 };
 
-export function hasBrandContact(product) {
-  return Boolean(
-    product.brand?.root_email || product.brand?.root_contact_form_url,
-  );
-}
-
-export function contactOptionOf(product) {
-  return hasBrandContact(product) ? "WITH_CONTACT" : "WITHOUT_CONTACT";
-}
-
-// A product matches when it fits at least one selected contact option (or none
-// selected) and at least one selected product type (or none selected).
-export function matchesSessionFilters(product, { contacts = [], types = [] }) {
-  const contactMatch =
-    contacts.length === 0 || contacts.includes(contactOptionOf(product));
-  const typeMatch =
-    types.length === 0 || types.includes(product.product_type);
-  return contactMatch && typeMatch;
+// Whether the product still has to be contacted, e.g. it has not been
+// contacted by someone else since the session started.
+export function isToContact(product) {
+  return Boolean(TYPE_STATES[product.product_type]?.includes(product.state));
 }
 
 // Filters for a given type selection. The state scope depends on the
@@ -75,41 +66,48 @@ function typeFilters(type) {
   ];
 }
 
-// Filters used to fetch the session products: type/state scope from the
-// selected types, plus brand_contact=none server-side when only "without
-// contact" is selected ("with contact" is applied client-side, since
-// brand_contact has no "not none" operator).
+// The filter sets to fetch the session products with, everything server-side.
+// Nothing or both checked in the contact group: no contact filter.
 export function buildSessionFilters(types, contacts) {
-  const filters = scopedFilters(types);
-  if (contacts.length === 1 && contacts[0] === "WITHOUT_CONTACT") {
-    filters.push(NO_CONTACT_FILTER);
-  }
-  return filters;
+  const base = scopedFilters(types);
+  if (contacts.length !== 1) return [base];
+  if (contacts[0] === "WITHOUT_CONTACT") return [[...base, NO_CONTACT_FILTER]];
+  return [
+    [...base, EMAIL_FILTER],
+    [...base, FORM_FILTER],
+  ];
 }
 
-export function useContactSessionProducts(filters, enabled = false) {
-  const sortBy = "requested_on-desc";
-
-  const {
-    isPending,
-    data: { data: products, count: totalCount } = {},
-    error,
-  } = useQuery({
-    queryKey: productsKeys.checking(filters, sortBy, 1, SESSION_PAGE_SIZE),
-    queryFn: () =>
-      getSearchProducts({
-        filters,
-        sortBy,
-        page: 1,
-        size: SESSION_PAGE_SIZE,
-      }),
-    // Keep the previous list when the selection changes, so the setup does
-    // not flash a spinner on every checkbox toggle.
-    placeholderData: keepPreviousData,
-    enabled,
+export function useContactSessionProducts(filtersList) {
+  const results = useQueries({
+    queries: filtersList.map((filters) => ({
+      queryKey: productsKeys.checking(filters, SORT_BY, 1, SESSION_PAGE_SIZE),
+      queryFn: () =>
+        getSearchProducts({
+          filters,
+          sortBy: SORT_BY,
+          page: 1,
+          size: SESSION_PAGE_SIZE,
+        }),
+      // Keep the previous list when the selection changes, so the setup does
+      // not flash a spinner on every checkbox toggle.
+      placeholderData: keepPreviousData,
+    })),
   });
 
-  return { isPending, error, products: products || [], totalCount };
+  // A brand with both an email and a form is in both lists
+  const products = [
+    ...new Map(
+      results.flatMap((r) => r.data?.data || []).map((p) => [p.id, p]),
+    ).values(),
+  ];
+
+  return {
+    isPending: results.some((r) => r.isPending),
+    // The list does not match the current selection yet
+    isPlaceholderData: results.some((r) => r.isPlaceholderData),
+    products,
+  };
 }
 
 // Totals for a list of filter sets, read from the search endpoint (page 1,
@@ -119,7 +117,8 @@ function useSessionSearchCounts(filtersList) {
   const results = useQueries({
     queries: filtersList.map((filters) => ({
       queryKey: productsKeys.list(filters, "", 1, 1),
-      queryFn: () => getSearchProducts({ filters, sortBy: "", page: 1, size: 1 }),
+      queryFn: () =>
+        getSearchProducts({ filters, sortBy: "", page: 1, size: 1 }),
     })),
   });
   return results.map((r) => r.data?.count || 0);
@@ -137,8 +136,9 @@ function pickContactCount(contacts, all, withoutContact) {
 }
 
 // Contact option counts for the currently selected types (used by the setup
-// so they update when the user checks alimentaire / cosmétique / entretien).
-export function useContactOptionCounts(types) {
+// so they update when the user checks alimentaire / cosmétique / entretien),
+// plus the number of products matching the whole selection.
+export function useContactOptionCounts(types, contacts) {
   const base = scopedFilters(types);
   const [all, withoutContact] = useSessionSearchCounts([
     base,
@@ -147,6 +147,7 @@ export function useContactOptionCounts(types) {
   return {
     WITH_CONTACT: withContactOf(all, withoutContact),
     WITHOUT_CONTACT: withoutContact,
+    selected: pickContactCount(contacts, all, withoutContact),
   };
 }
 
@@ -166,14 +167,4 @@ export function useTypeOptionCounts(contacts) {
       pickContactCount(contacts, counts[2 * i], counts[2 * i + 1]),
     ]),
   );
-}
-
-// Real number of products matching the current setup selection.
-export function useSessionFilteredCount(contacts, types) {
-  const base = scopedFilters(types);
-  const [all, withoutContact] = useSessionSearchCounts([
-    base,
-    [...base, NO_CONTACT_FILTER],
-  ]);
-  return pickContactCount(contacts, all, withoutContact);
 }

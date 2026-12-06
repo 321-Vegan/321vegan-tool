@@ -1,46 +1,20 @@
 import { useState, useCallback, useEffect } from "react";
-import styled from "styled-components";
 
-import Button from "@/ui/Button";
-import Heading from "@/ui/Heading";
+import { shuffle } from "@/utils/helpers";
+
 import Spinner from "@/ui/Spinner";
+import SessionCompleted from "@/ui/SessionCompleted";
 import ValidatorProgress from "@/ui/ValidatorProgress";
 
 import {
+  SESSION_PAGE_SIZE,
   buildSessionFilters,
   useContactSessionProducts,
-  matchesSessionFilters,
 } from "./useContactSessionProducts";
 import ContactSessionSetup from "./ContactSessionSetup";
 import ContactSessionCard from "./ContactSessionCard";
 
-const CompletedContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2.4rem;
-  padding: 4.8rem 2.4rem;
-  background-color: var(--color-grey-0);
-  border: 1px solid var(--color-grey-100);
-  border-radius: var(--border-radius-md);
-  text-align: center;
-`;
-
-const CompletedText = styled.p`
-  font-size: 1.6rem;
-  color: var(--color-grey-600);
-`;
-
 const STORAGE_KEY = "contact-session";
-
-function shuffle(list) {
-  const shuffled = [...list];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
 
 function toggleValue(list, value) {
   return list.includes(value)
@@ -94,24 +68,19 @@ function ContactSessionTool() {
   const [contacts, setContacts] = useState([]);
   const [types, setTypes] = useState([]);
 
-  const sessionFilters = buildSessionFilters(types, contacts);
-  const { isPending, products } = useContactSessionProducts(
-    sessionFilters,
-    true,
+  const { isPending, isPlaceholderData, products } = useContactSessionProducts(
+    buildSessionFilters(types, contacts),
   );
 
   // Shuffle to reduce collision risk when multiple contributors contact brands at the same time
+  // ("with contact" merges two lists, so it can hold more than a session)
   function handleStart() {
-    const filtered = products.filter((p) =>
-      matchesSessionFilters(p, { contacts, types }),
-    );
-
-    setProductSnapshot(shuffle(filtered));
+    setProductSnapshot(shuffle(products).slice(0, SESSION_PAGE_SIZE));
     setCurrentIndex(0);
     setPhase("contacting");
   }
 
-  // Used both to skip a product and when a product is marked as contacted
+  // Used to skip a product, and when it is contacted (or was by someone else)
   const advance = useCallback(() => {
     const next = currentIndex + 1;
     if (next >= productSnapshot.length) {
@@ -130,11 +99,13 @@ function ContactSessionTool() {
   }
 
   if (phase === "setup") {
-    if (isPending) return <Spinner />;
+    // First load only: later selections keep the previous list while loading
+    if (isPending && products.length === 0) return <Spinner />;
     return (
       <ContactSessionSetup
         onStart={handleStart}
-        isPending={isPending}
+        // Do not start with a list that does not match the selection yet
+        isPending={isPending || isPlaceholderData}
         contacts={contacts}
         types={types}
         onToggleContact={(v) => setContacts((prev) => toggleValue(prev, v))}
@@ -147,17 +118,7 @@ function ContactSessionTool() {
   const showCompleted =
     phase === "completed" || (phase === "contacting" && !currentProduct);
 
-  if (showCompleted) {
-    return (
-      <CompletedContainer>
-        <Heading as="h2">Session terminée</Heading>
-        <CompletedText>
-          La session est terminée. Merci infiniement pour votre contribution 💚
-        </CompletedText>
-        <Button onClick={handleQuit}>Retour</Button>
-      </CompletedContainer>
-    );
-  }
+  if (showCompleted) return <SessionCompleted onBack={handleQuit} />;
 
   return (
     <>
@@ -170,8 +131,9 @@ function ContactSessionTool() {
       />
       <ContactSessionCard
         key={currentProduct.ean}
-        product={currentProduct}
+        ean={currentProduct.ean}
         onClose={advance}
+        onSkip={advance}
       />
     </>
   );
