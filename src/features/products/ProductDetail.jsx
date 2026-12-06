@@ -9,6 +9,7 @@ import {
   S3_STORAGE_URL,
 } from "@/utils/constants";
 import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useProduct } from "./useProduct";
 import { useUpdateProduct } from "./useUpdateProduct";
@@ -23,6 +24,8 @@ import ButtonGroup from "@/ui/ButtonGroup";
 import ButtonText from "@/ui/ButtonText";
 import Button from "@/ui/Button";
 import Tag from "@/ui/Tag";
+import SpinnerMini from "@/ui/SpinnerMini";
+import Tooltip from "@/ui/Tooltip";
 import Modal from "@/ui/Modal";
 import ConfirmAction from "@/ui/ConfirmAction";
 import DataItem from "@/ui/DataItem";
@@ -38,7 +41,7 @@ import CreateCheckingForm from "@/features/checkings/CreateCheckingForm";
 import GenerateCheckingMessage from "@/features/checkings/GenerateCheckingMessage";
 
 import { PiPlant } from "react-icons/pi";
-import { HiOutlineCheckCircle } from "react-icons/hi2";
+import { HiAtSymbol, HiOutlineCheckCircle } from "react-icons/hi2";
 
 import styled from "styled-components";
 
@@ -105,6 +108,15 @@ const InfoBox = styled.div`
     grid-area: answer;
     padding-bottom: 4rem;
   }
+
+  & #root_email {
+    padding: 1rem;
+  }
+
+  & small{
+    padding: 0.5rem;
+    cursor: pointer;
+  }
 `;
 
 function ProductDetail() {
@@ -113,6 +125,7 @@ function ProductDetail() {
   const { isPending, product } = useProduct();
   const { isUpdating: isPublishing, updateProduct } = useUpdateProduct();
   const { isDeleting, deleteProduct } = useDeleteProduct();
+  const { isCopying, copyToClipboard } = useCopyToClipboard();
   const { hasAccess } = useCurrentUserContext();
 
   const isWorking = isPublishing || isDeleting;
@@ -237,9 +250,22 @@ function ProductDetail() {
             >
               {brand ? (
                 hasAccess("contributor") ? (
-                  <ButtonText onClick={() => navigate(`/brands/${brand.id}`)}>
-                    {brand.name}
-                  </ButtonText>
+                  <div>
+                    <ButtonText onClick={() => navigate(`/brands/${brand.id}`)}>
+                      {brand.name}
+                    </ButtonText>
+                    {brand.root_email && (
+                      <Tooltip content={brand.root_email} id="root_email">
+                        <small
+                          aria-describedby="root_email"
+                          onClick={() => copyToClipboard(brand.root_email)}
+
+                        >
+                          {isCopying ? <SpinnerMini size="xs" /> : <HiAtSymbol />}
+                        </small>
+                      </Tooltip>
+                    )}
+                  </div>
                 ) : (
                   brand.name
                 )
