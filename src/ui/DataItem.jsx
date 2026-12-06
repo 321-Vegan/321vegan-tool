@@ -16,6 +16,12 @@ const StyledDataItem = styled.div`
     css`
       flex-direction: column;
     `}
+
+  ${(props) =>
+    props.$area &&
+    css`
+      grid-area: ${props.$area};
+    `}
 `;
 
 const Label = styled.span`
@@ -31,9 +37,10 @@ const Label = styled.span`
   }
 `;
 
-function DataItem({ icon, label, type = "vertical", children }) {
+// "area" places the item in a parent grid (grid-template-areas name).
+function DataItem({ icon, label, type = "vertical", area, children }) {
   return (
-    <StyledDataItem type={type}>
+    <StyledDataItem type={type} $area={area}>
       <Label>
         {icon}
         <span>{label}</span>

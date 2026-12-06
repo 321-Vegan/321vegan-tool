@@ -220,3 +220,18 @@ export const sortByInputFirst = (input, data) => {
  * @return {any} a random element from the list
  * */
 export const getRand = (list) => list[(list.length * Math.random()) | 0];
+
+/**
+ * Return a shuffled copy of a given array (Fisher-Yates).
+ *
+ * @param {Array} list: the array to shuffle, left untouched
+ * @return {Array} a new array with the same elements in a random order
+ * */
+export const shuffle = (list) => {
+  const shuffled = [...list];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+};

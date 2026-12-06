@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
 
@@ -125,6 +125,7 @@ const StyledNavSubItem = styled.span`
 function MainNav() {
   const { hasAccess } = useCurrentUserContext();
   const [currentOpen, setCurrentOpen] = useState(null);
+  const { pathname } = useLocation();
 
   return (
     <StyledNav>
@@ -158,7 +159,13 @@ function MainNav() {
                 </li>
               )}
               <li>
-                <NestedNavLink to="/checkings">
+                {/* Also active on the list view, reachable via the switch */}
+                <NestedNavLink
+                  to="/contact-session"
+                  className={
+                    pathname.startsWith("/checkings") ? "active" : undefined
+                  }
+                >
                   <HiOutlineEnvelope /> <span>Contacts</span>
                 </NestedNavLink>
               </li>

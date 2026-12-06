@@ -2,39 +2,8 @@ import { useState } from "react";
 
 import { PRODUCT_STATUSES } from "@/utils/constants";
 
-import Button from "@/ui/Button";
-import Checkbox from "@/ui/Checkbox";
-import Heading from "@/ui/Heading";
+import SessionSetup from "@/ui/SessionSetup";
 import Tag from "@/ui/Tag";
-
-import styled from "styled-components";
-
-const SetupContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2.4rem;
-  padding: 2.4rem;
-  background-color: var(--color-grey-0);
-  border: 1px solid var(--color-grey-100);
-  border-radius: var(--border-radius-md);
-`;
-
-const StatusList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-`;
-
-const StatusItem = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 1.2rem;
-`;
-
-const CountText = styled.p`
-  font-size: 1.4rem;
-  color: var(--color-grey-500);
-`;
 
 // This method is used to select product's status to validate.
 // It also shows the count of products for each status, and the total count of products to validate.
@@ -62,8 +31,15 @@ function ValidatorSetup({
       : products?.length || 0;
 
   return (
-    <SetupContainer>
-      <Heading as="h2">{title}</Heading>
+    <SessionSetup
+      title={title}
+      count={filteredCount}
+      label="produit"
+      countLabel={countLabel}
+      actionLabel={actionLabel}
+      onStart={() => onStart(selectedStatuses)}
+      disabled={isPending}
+    >
       <p>
         Sélectionnez les statuts des produits que vous souhaitez traiter. Les
         produits seront présentés un par un. <br />
@@ -72,38 +48,22 @@ function ValidatorSetup({
         Merci pour votre contribution ! 💚
       </p>
 
-      <StatusList>
+      <SessionSetup.Group>
         {Object.entries(PRODUCT_STATUSES)
           .filter(([key]) => key !== "NOT_FOUND")
-          .map(([key, { color, label }]) => {
-            const count = products?.filter((p) => p.status === key).length || 0;
-            return (
-              <StatusItem key={key}>
-                <Checkbox
-                  name={`status-${key}`}
-                  checked={selectedStatuses.includes(key)}
-                  onChange={() => handleToggle(key)}
-                  disabled={count <= 0}
-                >
-                  <Tag type={color}>{label}</Tag>
-                  <CountText>({count})</CountText>
-                </Checkbox>
-              </StatusItem>
-            );
-          })}
-      </StatusList>
-
-      <CountText>
-        {filteredCount} produit{filteredCount !== 1 ? "s" : ""} {countLabel}
-      </CountText>
-
-      <Button
-        onClick={() => onStart(selectedStatuses)}
-        disabled={filteredCount === 0 || isPending}
-      >
-        {actionLabel}
-      </Button>
-    </SetupContainer>
+          .map(([key, { color, label }]) => (
+            <SessionSetup.Option
+              key={key}
+              name={`status-${key}`}
+              checked={selectedStatuses.includes(key)}
+              onToggle={() => handleToggle(key)}
+              count={products?.filter((p) => p.status === key).length || 0}
+            >
+              <Tag type={color}>{label}</Tag>
+            </SessionSetup.Option>
+          ))}
+      </SessionSetup.Group>
+    </SessionSetup>
   );
 }
 
