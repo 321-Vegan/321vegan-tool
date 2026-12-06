@@ -37,11 +37,20 @@ function ContactSessionSetup({
       disabled={isPending}
     >
       <p>
-        Choisissez les produits à contacter selon le contact de leur marque et
-        leur type. Les produits seront présentés un par un ({SESSION_PAGE_SIZE}{" "}
-        maximum par session). <br />
+        Choisissez les produits <b>à contacter</b> selon:
+        <ul style={{ listStyleType: "circle", paddingLeft: 42 }}>
+          <li>
+            les <b>contacts</b> disponibles
+          </li>
+          <li>
+            leur <b>catégorie</b>
+          </li>
+        </ul>
+        Les produits seront présentés un par un ({SESSION_PAGE_SIZE} par
+        session). <br />
         Si rien n'est sélectionné dans un groupe, tout le groupe est inclus dans
         la session. <br />
+        <br />
         Merci pour votre contribution ! 💚
       </p>
 
