@@ -1,8 +1,7 @@
 import { useForm } from "react-hook-form";
 
 import { toDatetimeLocal } from "@/utils/helpers";
-import { useCreateChecking } from "./useCreateChecking";
-import { useUpdateProduct } from "@/features/products/useUpdateProduct";
+import { useRegisterContact } from "./useRegisterContact";
 
 import Button from "@/ui/Button";
 import Form from "@/ui/Form";
@@ -11,34 +10,17 @@ import Input from "@/ui/Input";
 import Spinner from "@/ui/Spinner";
 
 function CreateCheckingForm({ product, onCloseModal }) {
-  const { isCreating, createChecking } = useCreateChecking();
-  const { isUpdating, updateProduct } = useUpdateProduct();
+  const { isRegistering: isPending, registerContact } = useRegisterContact();
   const { register, formState, handleSubmit, reset } = useForm();
   const { errors } = formState;
 
-  const isPending = isCreating || isUpdating;
-
-  function onSubmit(data) {
-    createChecking(
-      {
-        ...data,
-        product_id: product.id,
-        response: product.problem_description,
-      },
+  function onSubmit({ requested_on }) {
+    registerContact(
+      { product, requestedOn: requested_on },
       {
         onSuccess: () => {
-          updateProduct(
-            {
-              newData: { ...product, state: "WAITING_BRAND_REPLY" },
-              id: product.id,
-            },
-            {
-              onSuccess: () => {
-                reset();
-                onCloseModal?.();
-              },
-            },
-          );
+          reset();
+          onCloseModal?.();
         },
       },
     );

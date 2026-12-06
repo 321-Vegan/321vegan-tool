@@ -14,8 +14,7 @@ import { useProductByEan } from "@/features/products/useProductByEan";
 import { useProductLock } from "@/features/products/useProductLock";
 import GenerateCheckingMessage from "./GenerateCheckingMessage";
 import { isToContact } from "./useContactSessionProducts";
-import { useCreateChecking } from "./useCreateChecking";
-import { useUpdateProduct } from "@/features/products/useUpdateProduct";
+import { useRegisterContact } from "./useRegisterContact";
 
 import { HiOutlineCheck, HiOutlineForward } from "react-icons/hi2";
 
@@ -33,8 +32,7 @@ const SessionActions = styled.div`
 // with the session actions below.
 function ContactSessionCard({ ean, onClose, onSkip }) {
   const { isPending, product, refetch } = useProductByEan(ean);
-  const { isCreating, createChecking } = useCreateChecking();
-  const { isUpdating, updateProduct } = useUpdateProduct();
+  const { isRegistering, registerContact } = useRegisterContact();
 
   // Soft confirmation for the contact registration: the first click switches
   // the button to a confirmation label, the second one sends. The state is
@@ -80,21 +78,7 @@ function ContactSessionCard({ ean, onClose, onSkip }) {
       return;
     }
 
-    createChecking(
-      {
-        requested_on: new Date(),
-        product_id: product.id,
-        response: product.problem_description,
-      },
-      {
-        onSuccess: () => {
-          updateProduct({
-            newData: { ...product, state: "WAITING_BRAND_REPLY" },
-            id: product.id,
-          });
-        },
-      },
-    );
+    registerContact({ product, requestedOn: new Date() });
   }
 
   return (
@@ -128,7 +112,7 @@ function ContactSessionCard({ ean, onClose, onSkip }) {
           <Button
             $variation="confirm"
             onClick={handleRegisterContact}
-            disabled={isCreating || isUpdating}
+            disabled={isRegistering}
           >
             {isConfirmingContact
               ? "Confirmer la prise de contact"
