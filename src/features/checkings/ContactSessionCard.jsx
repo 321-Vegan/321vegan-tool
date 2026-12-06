@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import styled from "styled-components";
 
 import ButtonGroup from "@/ui/ButtonGroup";
 import Button from "@/ui/Button";
@@ -16,6 +17,16 @@ import GenerateCheckingMessage from "./GenerateCheckingMessage";
 import { isToContact } from "./useContactSessionProducts";
 
 import { HiOutlineForward } from "react-icons/hi2";
+
+// Session action bar: product edition on the left, contact actions in the
+// middle, validation on the right — the reading order matches the workflow.
+const SessionActions = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+`;
 
 // Card shown for each product during a contact session: the product detail,
 // with the session actions below.
@@ -58,28 +69,35 @@ function ContactSessionCard({ ean, onClose, onSkip }) {
       <ProductInfo product={product} />
 
       <Modal>
-        <ButtonGroup $variation="end">
+        <SessionActions>
+          {/* Édition de la fiche produit */}
           <Modal.Open opens="edit">
             <Button $variation="secondary">Modifier le produit</Button>
           </Modal.Open>
-          <Modal.Open opens="generate-message">
-            <Button>Générer un message</Button>
-          </Modal.Open>
-          {brand?.root_contact_form_url && (
-            <a
-              href={brand.root_contact_form_url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Button $variation="secondary">Ouvrir le formulaire</Button>
-            </a>
-          )}
+
+          {/* Prise de contact : formulaire de la marque ou génération d'un message */}
+          <ButtonGroup $variation="center">
+            <Modal.Open opens="generate-message">
+              <Button $variation="primary">Générer un message</Button>
+            </Modal.Open>
+            {brand?.root_contact_form_url && (
+              <a
+                href={brand.root_contact_form_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Button $variation="primary">Ouvrir le formulaire</Button>
+              </a>
+            )}
+          </ButtonGroup>
+
+          {/* Validation de la prise de contact */}
           <Modal.Open opens="register-contact">
-            <Button $variation="warning">
+            <Button $variation="confirm">
               Enregistrer une prise de contact <HiOutlineForward />
             </Button>
           </Modal.Open>
-        </ButtonGroup>
+        </SessionActions>
 
         <Modal.Window name="generate-message">
           <GenerateCheckingMessage product={product} />
