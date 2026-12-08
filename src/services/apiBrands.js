@@ -185,6 +185,32 @@ export async function deleteBrand(id) {
   }
 }
 
+// Merges the brand `sourceId` into the brand `id`, which is kept
+export async function mergeBrand(id, sourceId) {
+  try {
+    const res = await axiosInstance.post(`${API_URL}/brands/${id}/merge`, {
+      source_id: sourceId,
+    });
+    const data = await res.data;
+    return data;
+  } catch (error) {
+    if (error.response) {
+      if (error.response.status === 401) throw error;
+      throw new Error(
+        `Couldn't merge brand # ${sourceId} into brand # ${id}. Response status: ${error.response.status}`,
+      );
+    } else if (error.request) {
+      throw new Error(
+        `Couldn't merge brand # ${sourceId} into brand # ${id}. Request error: ${error.request}`,
+      );
+    } else {
+      throw new Error(
+        `Couldn't merge brand # ${sourceId} into brand # ${id}. Error: ${error.message}`,
+      );
+    }
+  }
+}
+
 export async function uploadBrandLogo(id, logoFile) {
   try {
     const formData = new FormData();

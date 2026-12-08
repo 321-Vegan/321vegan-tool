@@ -30,6 +30,7 @@ import BrandScores from "@/features/scoring/brands/BrandScores";
 import ManageBrandScoresForm from "@/features/scoring/brands/ManageBrandScoresForm";
 
 import UpdateBrandForm from "./UpdateBrandForm";
+import MergeBrandForm from "./MergeBrandForm";
 
 import { HiOutlineBuildingOffice, HiOutlineCheckCircle } from "react-icons/hi2";
 
@@ -261,6 +262,10 @@ function BrandDetail() {
               </Modal.Open>
             )}
 
+            <Modal.Open opens="merge">
+              <Button $variation="warning">Fusionner</Button>
+            </Modal.Open>
+
             <Modal.Open opens="delete">
               <Button $variation="danger" disabled={isDeleting}>
                 Supprimer
@@ -282,6 +287,10 @@ function BrandDetail() {
               categories={categories}
               scores={scores}
             />
+          </Modal.Window>
+
+          <Modal.Window name="merge">
+            <MergeBrandForm brand={brand} />
           </Modal.Window>
 
           <Modal.Window name="delete">
