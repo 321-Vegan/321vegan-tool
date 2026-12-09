@@ -19,6 +19,7 @@ import Additives from "@/pages/Additives";
 import ApiClients from "@/pages/ApiClients";
 import Brand from "@/pages/Brand";
 import Brands from "@/pages/Brands";
+import CanvaPostChecker from "@/pages/CanvaPostChecker";
 import Checkings from "@/pages/Checkings";
 import ContactSession from "@/pages/ContactSession";
 import Cosmetics from "@/pages/Cosmetics";
@@ -345,6 +346,16 @@ function App() {
               <Route
                 path="confirm-email-change"
                 element={<ConfirmEmailChange />}
+              />
+              <Route
+                path="canva-post-checker"
+                element={
+                  <CurrentUserProvider>
+                    <ProtectedRoute>
+                      <CanvaPostChecker />
+                    </ProtectedRoute>
+                  </CurrentUserProvider>
+                }
               />
               <Route path="*" element={<PageNotFound />} />
             </Routes>
