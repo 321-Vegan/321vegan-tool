@@ -262,7 +262,7 @@ function BrandDetail() {
               </Modal.Open>
             )}
 
-            {hasAccess("admin") && (
+            {hasAccess("moderator") && (
               <Modal.Open opens="merge">
                 <Button $variation="warning">Fusionner</Button>
               </Modal.Open>
