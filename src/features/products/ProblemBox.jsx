@@ -54,6 +54,9 @@ const FOOD_PROBLEMS = [
   "vitamines",
   "cire d'abeille",
   "ingrédients inconnus",
+  "la clarification",
+  "coco (pays d'origine)",
+  "la récolte de la truffe",
 ];
 
 const COSMETIC_PROBLEMS = [
