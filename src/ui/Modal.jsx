@@ -21,7 +21,7 @@ const StyledModal = styled.div`
     `}
   transition: all 0.5s;
   max-height: 80vh;
-  overflow-y: scroll;
+  overflow-y: auto;
 `;
 
 const Overlay = styled.div`
