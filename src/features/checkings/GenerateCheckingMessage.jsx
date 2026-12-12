@@ -1,17 +1,18 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { evaluate } from "@/utils/helpers";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import { useDebounce } from "@/hooks/useDebounce";
 import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
 
 import Row from "@/ui/Row";
-import FormRow from "@/ui/FormRow";
+import ButtonGroup from "@/ui/ButtonGroup";
 import Button from "@/ui/Button";
 import Radios from "@/ui/Radios";
 import Textarea from "@/ui/Textarea";
 import MailtoLink from "@/ui/MailtoLink";
 import Heading from "@/ui/Heading";
 import SpinnerMini from "@/ui/SpinnerMini";
+
+import { HiOutlineCheck, HiOutlineClipboardDocument } from "react-icons/hi2";
 
 import styled from "styled-components";
 
@@ -29,11 +30,65 @@ const StyledGenerateCheckingMessage = styled.div`
 
 const TextareaBody = styled(Textarea)`
   height: 20rem;
+  min-height: 18rem;
+  resize: vertical;
+
+  /* Scrollbar: transparent track, brand-colored thumb. The thumb carries a
+     transparent border (clipped to the padding box) so it stays inset from
+     the edges and never overlaps the language selector at the top-right. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-brand-600) transparent;
+
+  &::-webkit-scrollbar {
+    width: 0.8rem;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--color-brand-600);
+    border-radius: var(--border-radius-lg);
+    border: 0.2rem solid transparent;
+    background-clip: padding-box;
+  }
+`;
+
+const TextareaWrapper = styled.div`
+  position: relative;
+`;
+
+// The language selector floats over the textarea: the wrapper is relative and
+// the selector absolute, so the flags stay at the top-right corner even when
+// the textarea content scrolls.
+const LanguagePosition = styled.div`
+  position: absolute;
+  top: 0.8rem;
+  right: 1.2rem;
+`;
+
+// The copy button floats over the textarea, in the bottom-right corner with
+// a light offset.
+const CopyPosition = styled.div`
+  position: absolute;
+  bottom: 1.2rem;
+  right: 2rem;
 `;
 
 const Error = styled.span`
   font-size: 1.4rem;
   color: var(--color-red-700);
+`;
+
+// The shared Button has no disabled style of its own: without this override,
+// the mail button would keep its full primary look while inactive.
+const MailButton = styled(Button)`
+  &:disabled {
+    color: var(--color-grey-500);
+    background-color: var(--color-grey-200);
+    cursor: not-allowed;
+  }
 `;
 
 const TEMPLATES = {
@@ -59,8 +114,45 @@ const PLACEHOLDERS = {
   en: { NAME: "[PRODUCT NAME]", PROBLEM_DESCRIPTION: "[ISSUES]" },
 };
 
+// Language selector floating at the top-right of the textarea.
+function LanguagePicker({ onChange, disabled }) {
+  return (
+    <LanguagePosition>
+      <Radios id="language" segmented defaultValue="fr" onChange={onChange}>
+        <Radios.RadioButton color="brand" value="fr" disabled={disabled}>
+          🇫🇷
+        </Radios.RadioButton>
+        <Radios.RadioButton color="brand" value="en" disabled={disabled}>
+          🇬🇧
+        </Radios.RadioButton>
+      </Radios>
+    </LanguagePosition>
+  );
+}
+
+// Copy button floating at the bottom-right of the textarea.
+function CopyButton({ body, error, isCopying, isCopied, onCopy }) {
+  return (
+    <CopyPosition>
+      <Button
+        $variation="secondary"
+        $size="small"
+        disabled={!body || isCopying || error}
+        onClick={onCopy}
+      >
+        {isCopying ? (
+          <SpinnerMini />
+        ) : isCopied ? (
+          <HiOutlineCheck />
+        ) : (
+          <HiOutlineClipboardDocument />
+        )}
+      </Button>
+    </CopyPosition>
+  );
+}
+
 function GenerateCheckingMessage({ product, onCloseModal }) {
-  const debounce = useDebounce(3000);
   const [body, setBody] = useState("");
   const [language, setLanguage] = useState("fr");
   const [template, setTemplate] = useState(null);
@@ -98,32 +190,12 @@ function GenerateCheckingMessage({ product, onCloseModal }) {
     copyToClipboard(body);
   }
 
-  useEffect(() => {
-    debounce(() => {
-      if (isCopied) onCloseModal?.();
-    });
-  }, [isCopied, onCloseModal, debounce]);
-
   return (
     <StyledGenerateCheckingMessage>
       <Heading as="h3">Générer un message de contact</Heading>
       <p>
         Cliquez sur le bouton correspondant au besoin pour générer le message.
       </p>
-      <Row type="horizontal">
-        <Radios
-          id="language"
-          defaultValue="fr"
-          onChange={handleLanguageChange}
-        >
-          <Radios.RadioButton color="grey" value="fr" disabled={isCopying}>
-            Français
-          </Radios.RadioButton>
-          <Radios.RadioButton color="grey" value="en" disabled={isCopying}>
-            Anglais
-          </Radios.RadioButton>
-        </Radios>
-      </Row>
       <Row type="horizontal">
         <Radios id="template" onChange={handleGenerate}>
           <Radios.RadioButton
@@ -151,34 +223,43 @@ function GenerateCheckingMessage({ product, onCloseModal }) {
       </Row>
 
       <Row type="vertical">
-        <TextareaBody
-          id="result"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          disabled={isCopying}
-        />
+        <TextareaWrapper>
+          {template !== null && (
+            <>
+              <LanguagePicker
+                onChange={handleLanguageChange}
+                disabled={isCopying}
+              />
+              <CopyButton
+                body={body}
+                error={error}
+                isCopying={isCopying}
+                isCopied={isCopied}
+                onCopy={handleCopy}
+              />
+            </>
+          )}
+          <TextareaBody
+            id="result"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            disabled={isCopying}
+          />
+        </TextareaWrapper>
         {error && <Error>{error}</Error>}
       </Row>
-      <FormRow>
-        <Button
-          $variation="secondary"
-          type="reset"
-          onClick={() => onCloseModal?.()}
-          disabled={isCopying}
-        >
-          Annuler
-        </Button>
+      <ButtonGroup $variation="center">
         <MailtoLink
           email={brand?.root_email || ""}
           subject={evaluate(SUBJECTS[language], getData(language))}
           body={body}
         >
-          <Button
+          <MailButton
             disabled={!body || isCopying}
             onClick={() => onCloseModal?.()}
           >
             Ouvrir le client Mail
-          </Button>
+          </MailButton>
         </MailtoLink>
         {brand?.root_contact_form_url && (
           <a
@@ -189,10 +270,7 @@ function GenerateCheckingMessage({ product, onCloseModal }) {
             <Button disabled={isCopying}>Ouvrir le formulaire</Button>
           </a>
         )}
-        <Button disabled={!body || isCopying || error} onClick={handleCopy}>
-          {isCopying ? <SpinnerMini /> : isCopied ? "Copié ✅" : "Copier"}
-        </Button>
-      </FormRow>
+      </ButtonGroup>
     </StyledGenerateCheckingMessage>
   );
 }
