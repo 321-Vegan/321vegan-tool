@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
 import ButtonGroup from "@/ui/ButtonGroup";
@@ -33,6 +34,7 @@ const SessionActions = styled.div`
 function ContactSessionCard({ ean, onClose, onSkip }) {
   const { isPending, product, refetch } = useProductByEan(ean);
   const { isRegistering, registerContact } = useRegisterContact();
+  const navigate = useNavigate();
 
   // Soft confirmation for the contact registration: the first click switches
   // the button to a confirmation label, the second one sends. The state is
@@ -88,24 +90,18 @@ function ContactSessionCard({ ean, onClose, onSkip }) {
       <Modal>
         <SessionActions>
           {/* Édition de la fiche produit */}
-          <Modal.Open opens="edit">
-            <Button $variation="secondary">Modifier le produit</Button>
-          </Modal.Open>
+          <Button
+            $variation="secondary"
+            onClick={() => navigate(`/products/register/${ean}`)}
+          >
+            Vérifier
+          </Button>
 
           {/* Prise de contact : formulaire de la marque ou génération d'un message */}
           <ButtonGroup $variation="center">
             <Modal.Open opens="generate-message">
               <Button $variation="primary">Générer un message</Button>
             </Modal.Open>
-            {brand?.root_contact_form_url && (
-              <a
-                href={brand.root_contact_form_url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Button $variation="primary">Ouvrir le formulaire</Button>
-              </a>
-            )}
           </ButtonGroup>
 
           {/* Validation de la prise de contact : un clic arme, deux clics envoient */}
