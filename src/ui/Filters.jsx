@@ -56,6 +56,36 @@ const StyledList = styled.ul`
   top: ${(props) => props.$position.y}px;
 `;
 
+// Quick-filter button sitting on the input row: clicking it fills the input
+// with the quick value (e.g. the current user) and applies the filter.
+const StyledQuickButton = styled.button`
+  background: none;
+  border: none;
+  padding: 0.4rem;
+  border-radius: var(--border-radius-sm);
+  transition: all 0.2s;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-grey-100);
+  }
+
+  & svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    color: var(--color-grey-700);
+  }
+
+  ${(props) =>
+    props.$active &&
+    css`
+      background-color: var(--color-grey-100);
+      & svg {
+        color: var(--color-brand-600);
+      }
+    `}
+`;
+
 const StyledListItem = styled.li`
   width: 100%;
   text-align: left;
@@ -67,7 +97,7 @@ const StyledListItem = styled.li`
 
   display: flex;
   align-items: center;
-  gap: 1.6rem;
+  gap: 1.2rem;
 
   &:hover {
     background-color: var(--color-grey-50);
@@ -182,15 +212,32 @@ function List({ id, filterField, options, defaultValue }) {
   );
 }
 
-function Search({ id, filterField, onChange }) {
+function Search({ id, filterField, onChange, quick }) {
   const { openId, position, close, searchParams, setSearchParams } =
     useContext(FiltersContext);
   const debounce = useDebounce(1000);
   const ref = useClickOutside(close, false);
   const searchRef = useRef();
   const [currentFilter, setCurrentFilter] = useState(
-    searchParams.get(filterField) || ""
+    searchParams.get(filterField) || "",
   );
+
+  // Quick filter as a toggle: applying when inactive, clearing the filter
+  // and the input when already active.
+  function handleQuick() {
+    const isActive = currentFilter === quick.value;
+    const value = isActive ? "" : quick.value;
+
+    setCurrentFilter(value);
+    if (onChange) onChange(value);
+    if (isActive) {
+      searchParams.delete(filterField);
+    } else {
+      searchParams.set(filterField, quick.value);
+    }
+    if (searchParams.get("page")) searchParams.set("page", 1);
+    setSearchParams(searchParams);
+  }
 
   function handleSearch(value) {
     setCurrentFilter(value);
@@ -199,7 +246,7 @@ function Search({ id, filterField, onChange }) {
       if (value.trim()) {
         searchParams.set(
           filterField,
-          value.trim().replace("___", "").replace("__", "")
+          value.trim().replace("___", "").replace("__", ""),
         );
         if (searchParams.get("page")) searchParams.set("page", 1);
         setSearchParams(searchParams);
@@ -224,6 +271,15 @@ function Search({ id, filterField, onChange }) {
   return (
     <StyledList $position={position} ref={ref}>
       <StyledListItem key={filterField}>
+        {quick && (
+          <StyledQuickButton
+            onClick={handleQuick}
+            $active={currentFilter === quick.value ? 1 : 0}
+            title={quick.label || quick.value}
+          >
+            {quick.icon}
+          </StyledQuickButton>
+        )}
         <Input
           type="search"
           name="filterSearch"

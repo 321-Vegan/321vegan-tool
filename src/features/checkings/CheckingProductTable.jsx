@@ -1,5 +1,5 @@
 import { useSearchCheckingProducts } from "./useSearchCheckingProducts";
-import { HiEnvelope, HiOutlineEnvelope } from "react-icons/hi2";
+import { HiEnvelope, HiOutlineEnvelope, HiOutlineUser } from "react-icons/hi2";
 import { useState } from "react";
 
 import Table from "@/ui/Table";
@@ -9,10 +9,13 @@ import Pagination from "@/ui/Pagination";
 import Filters from "@/ui/Filters";
 import SortBy from "@/ui/SortBy";
 
+import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
+
 import CheckingProductTableRow from "./CheckingProductTableRow";
 
 function CheckingProductTable() {
   const { isPending, products, count } = useSearchCheckingProducts();
+  const { currentUser } = useCurrentUserContext();
   const [filterBrandName, setFilterBrandName] = useState("");
 
   const handleFilterBrandNameChange = (value) => {
@@ -46,7 +49,9 @@ function CheckingProductTable() {
 
               <div>
                 Marque
-                {filterBrandName === "" && <SortBy.Sort sortByField="brand_name" />}
+                {filterBrandName === "" && (
+                  <SortBy.Sort sortByField="brand_name" />
+                )}
                 <Filters.Filter>
                   <Filters.Toggle id="filterBrandName" filterField="brand" />
                   <Filters.Search
@@ -79,7 +84,9 @@ function CheckingProductTable() {
 
               <div>
                 Contacté le
-                {filterBrandName === "" && <SortBy.Sort sortByField="last_requested_on" />}
+                {filterBrandName === "" && (
+                  <SortBy.Sort sortByField="last_requested_on" />
+                )}
               </div>
 
               <div>
@@ -92,6 +99,10 @@ function CheckingProductTable() {
                   <Filters.Search
                     id="filterCheckings"
                     filterField="last_requested_by"
+                    quick={{
+                      value: currentUser.nickname,
+                      icon: <HiOutlineUser />,
+                    }}
                   />
                 </Filters.Filter>
               </div>
