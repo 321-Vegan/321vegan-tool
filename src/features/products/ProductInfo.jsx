@@ -23,6 +23,7 @@ import ImageZoom from "@/ui/ImageZoom";
 
 import ProductHistory from "./ProductHistory";
 import CheckingTable from "@/features/checkings/CheckingTable";
+import BrandParent from "@/features/brands/BrandParent";
 
 import { PiPlant } from "react-icons/pi";
 import {
@@ -197,13 +198,16 @@ function ProductInfo({ product }) {
             area="brand"
           >
             {brand ? (
-              isContributor ? (
-                <ButtonText onClick={() => navigate(`/brands/${brand.id}`)}>
-                  {brand.name}
-                </ButtonText>
-              ) : (
-                brand.name
-              )
+              <div>
+                {isContributor ? (
+                  <ButtonText onClick={() => navigate(`/brands/${brand.id}`)}>
+                    {brand.name}
+                  </ButtonText>
+                ) : (
+                  brand.name
+                )}
+                <BrandParent parent={brand.parent} />
+              </div>
             ) : (
               <NoDataItem>--</NoDataItem>
             )}
