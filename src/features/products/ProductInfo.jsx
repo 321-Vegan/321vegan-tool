@@ -24,6 +24,7 @@ import ImageZoom from "@/ui/ImageZoom";
 
 import ProductHistory from "./ProductHistory";
 import CheckingTable from "@/features/checkings/CheckingTable";
+import RegisterProductAdmonition from "./RegisterProductAdmonition";
 import BrandParent from "@/features/brands/BrandParent";
 
 import { PiPlant } from "react-icons/pi";
@@ -197,6 +198,7 @@ function ProductInfo({ product }) {
         {isContributor && (
           <Card>
             <Heading as="h3">Contact de la marque</Heading>
+            <RegisterProductAdmonition brand={brand} />
             <DataList>
               <DataList.Item label="Email" empty="Email inconnu">
                 {brand?.root_email && (
