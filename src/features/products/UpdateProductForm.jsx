@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useController, useForm } from "react-hook-form";
 
 import {
@@ -7,7 +7,7 @@ import {
   PRODUCT_TYPES,
   S3_STORAGE_URL,
 } from "@/utils/constants";
-import { getBrandsForSelect } from "@/services/apiBrands";
+import { getBrandsForSelect, toBrandOption } from "@/services/apiBrands";
 import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
 import { useUpdateProduct } from "./useUpdateProduct";
 
@@ -21,9 +21,13 @@ import Checkbox from "@/ui/Checkbox";
 import ImageUploader from "@/ui/ImageUploader";
 
 import CreateBrandForm from "@/features/brands/CreateBrandForm";
+import BrandParent from "@/features/brands/BrandParent";
 
 function UpdateProductForm({ productToUpdate, onCloseModal }) {
   const { id: updateId, ...updateValues } = productToUpdate;
+  const [selectedBrand, setSelectedBrand] = useState(
+    productToUpdate.brand ? toBrandOption(productToUpdate.brand) : null,
+  );
   const { isUpdating, updateProduct } = useUpdateProduct();
   const { hasAccess } = useCurrentUserContext();
   const { register, formState, handleSubmit, reset, control, watch, setValue } =
@@ -70,6 +74,11 @@ function UpdateProductForm({ productToUpdate, onCloseModal }) {
   function handleStateChange(value) {
     stateField.onChange(value);
     if (value === "TO_INVESTIGATE") setValue("product_type", "COSMETIC");
+  }
+
+  function handleBrandChange(value, option) {
+    brandField.onChange(value);
+    setSelectedBrand(option);
   }
 
   const { field: isByodinamicField } = useController({
@@ -156,27 +165,21 @@ function UpdateProductForm({ productToUpdate, onCloseModal }) {
         />
       </FormRow>
       <FormRow label="Marque" error={errors.brand_id?.message}>
-        <Select
-          name="brand_id"
-          onChange={brandField.onChange}
-          defaultOptions={
-            productToUpdate.brand
-              ? [
-                  {
-                    value: productToUpdate.brand.id,
-                    label: productToUpdate.brand.name,
-                  },
-                ]
-              : []
-          }
-          defaultValue={[brandField.value]}
-          getOptions={getBrandsForSelect}
-          required={false}
-          disabled={isUpdating}
-          isSearchable={true}
-          isNullable={true}
-          createComponent={<CreateBrandForm />}
-        />
+        <div>
+          <Select
+            name="brand_id"
+            onChange={handleBrandChange}
+            defaultOptions={selectedBrand ? [selectedBrand] : []}
+            defaultValue={[brandField.value]}
+            getOptions={getBrandsForSelect}
+            required={false}
+            disabled={isUpdating}
+            isSearchable={true}
+            isNullable={true}
+            createComponent={<CreateBrandForm />}
+          />
+          <BrandParent parent={selectedBrand?.parent} />
+        </div>
       </FormRow>
 
       <FormRow label="EAN" error={errors.ean?.message}>

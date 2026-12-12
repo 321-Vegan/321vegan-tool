@@ -1,6 +1,6 @@
 import { useController, useForm } from "react-hook-form";
 import { useCreateBrand } from "./useCreateBrand";
-import { getBrandsForSelect } from "@/services/apiBrands";
+import { getBrandsForSelect, toBrandOption } from "@/services/apiBrands";
 
 import Button from "@/ui/Button";
 import Form from "@/ui/Form";
@@ -41,7 +41,7 @@ function CreateBrandForm({ prefillName, onCloseModal, onCreateOption }) {
       onSuccess: (data) => {
         reset();
         onCloseModal?.();
-        onCreateOption?.({ value: data.id, label: data.name });
+        onCreateOption?.(toBrandOption(data));
       },
     });
   }

@@ -7,7 +7,7 @@ import {
   PRODUCT_TYPES,
   S3_STORAGE_URL,
 } from "@/utils/constants";
-import { getBrandsForSelect } from "@/services/apiBrands";
+import { getBrandsForSelect, toBrandOption } from "@/services/apiBrands";
 import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
 import { useUpdateProduct } from "./useUpdateProduct";
 import { useDeleteProduct } from "./useDeleteProduct";
@@ -26,6 +26,7 @@ import Spinner from "@/ui/Spinner";
 import ImageUploader from "@/ui/ImageUploader";
 
 import CreateBrandForm from "@/features/brands/CreateBrandForm";
+import BrandParent from "@/features/brands/BrandParent";
 import ProblemBox from "./ProblemBox";
 
 import styled from "styled-components";
@@ -38,16 +39,8 @@ const SeparatedState = styled.div`
 
 function RegisterProductForm({ productToCheckedIn, onClose, onSelectBrand }) {
   const { id: checkedId, ...checkedInValues } = productToCheckedIn;
-  const [brands, setBrands] = useState(
-    productToCheckedIn.brand
-      ? [
-          {
-            value: productToCheckedIn.brand.id,
-            label: productToCheckedIn.brand.name,
-            background: productToCheckedIn.brand.background,
-          },
-        ]
-      : [],
+  const [selectedBrand, setSelectedBrand] = useState(
+    productToCheckedIn.brand ? toBrandOption(productToCheckedIn.brand) : null,
   );
   const { isUpdating, updateProduct } = useUpdateProduct();
   const { isDeleting, deleteProduct } = useDeleteProduct();
@@ -68,7 +61,6 @@ function RegisterProductForm({ productToCheckedIn, onClose, onSelectBrand }) {
     "state",
     "status",
     "problem_description",
-    "brand_id",
     "product_type",
   ]);
   const { field: brandField } = useController({
@@ -129,8 +121,8 @@ function RegisterProductForm({ productToCheckedIn, onClose, onSelectBrand }) {
   }, [isStatusLocked, watchFields, setValue]);
 
   useEffect(() => {
-    onSelectBrand(brands.find((b) => b.value === watchFields[3]));
-  }, [watchFields, onSelectBrand, brands]);
+    onSelectBrand(selectedBrand);
+  }, [selectedBrand, onSelectBrand]);
 
   // "Cosmétique à vérif" only concerns cosmetics: select the type for the user
   function handleStateChange(value) {
@@ -138,15 +130,9 @@ function RegisterProductForm({ productToCheckedIn, onClose, onSelectBrand }) {
     if (value === "TO_INVESTIGATE") setValue("product_type", "COSMETIC");
   }
 
-  async function getSearchedBrand(searchedName) {
-    try {
-      const searchedBrands = await getBrandsForSelect(searchedName);
-      setBrands(searchedBrands.data);
-      return searchedBrands;
-    } catch (error) {
-      setBrands([]);
-      console.error(error);
-    }
+  function handleBrandChange(value, option) {
+    brandField.onChange(value);
+    setSelectedBrand(option);
   }
 
   function onSubmit(data) {
@@ -225,7 +211,7 @@ function RegisterProductForm({ productToCheckedIn, onClose, onSelectBrand }) {
         <Radios
           id="product_type"
           onChange={productTypeField.onChange}
-          defaultValue={watchFields[4]}
+          defaultValue={watchFields[3]}
           required={true}
         >
           {Object.entries(PRODUCT_TYPES).map(([key, o]) => (
@@ -242,28 +228,22 @@ function RegisterProductForm({ productToCheckedIn, onClose, onSelectBrand }) {
       </FormRow>
 
       <FormRow label="Marque" error={errors.brand_id?.message}>
-        <Select
-          name="brand_id"
-          onChange={brandField.onChange}
-          getOptions={getSearchedBrand}
-          defaultOptions={
-            productToCheckedIn.brand
-              ? [
-                  {
-                    value: productToCheckedIn.brand.id,
-                    label: productToCheckedIn.brand.name,
-                  },
-                ]
-              : []
-          }
-          defaultValue={[brandField.value]}
-          disabled={isUpdating}
-          isSearchable={true}
-          isNullable={true}
-          createComponent={
-            <CreateBrandForm prefillName={productToCheckedIn.brandName} />
-          }
-        />
+        <div>
+          <Select
+            name="brand_id"
+            onChange={handleBrandChange}
+            getOptions={getBrandsForSelect}
+            defaultOptions={selectedBrand ? [selectedBrand] : []}
+            defaultValue={[brandField.value]}
+            disabled={isUpdating}
+            isSearchable={true}
+            isNullable={true}
+            createComponent={
+              <CreateBrandForm prefillName={productToCheckedIn.brandName} />
+            }
+          />
+          <BrandParent parent={selectedBrand?.parent} />
+        </div>
       </FormRow>
 
       <FormRow label="EAN" error={errors.ean?.message}>
@@ -306,7 +286,7 @@ function RegisterProductForm({ productToCheckedIn, onClose, onSelectBrand }) {
           <ProblemBox
             defaultValue={watchFields[2]}
             onChange={setValue}
-            productType={watchFields[4]}
+            productType={watchFields[3]}
           >
             <Textarea
               id="problem_description"

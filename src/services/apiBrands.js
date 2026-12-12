@@ -45,18 +45,22 @@ export async function getSearchBrands({ filters, sortBy, page, size }) {
   }
 }
 
+// A brand as an option of the brand select
+export function toBrandOption(brand) {
+  return {
+    value: brand.id,
+    label: brand.name,
+    background: brand.background,
+    parent: brand.parent,
+  };
+}
+
 export async function getBrandsForSelect(searchName) {
   try {
     const params = new URLSearchParams({ name: searchName, page: 1, size: 100 }).toString();
     const res = await axiosInstance.get(`${API_URL}/brands/search/ranked?${params}`);
     const data = await res.data;
-    return {
-      data: data.items.map((item) => ({
-        value: item.id,
-        label: item.name,
-        background: item.background,
-      })),
-    };
+    return { data: data.items.map(toBrandOption) };
   } catch (error) {
     if (error.response) {
       if (error.response.status === 401) throw error;

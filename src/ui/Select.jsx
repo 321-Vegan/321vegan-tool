@@ -354,14 +354,15 @@ const Select = ({
       newValue = option;
     }
     setSelectedValue(newValue);
-    onChange(isMulti ? newValue.map((o) => o.value) : option.value);
+    // The whole option(s) come second, for callers needing more than the value
+    onChange(isMulti ? newValue.map((o) => o.value) : option.value, newValue);
   }
 
   function handleUnselectOption(option) {
     if (disabled || option.disabled) return;
     const newValue = unselectOption(option);
     setSelectedValue(newValue);
-    onChange(isMulti ? newValue.map((o) => o.value) : newValue);
+    onChange(isMulti ? newValue.map((o) => o.value) : newValue, newValue);
   }
 
   function handleCreateOption(option) {
