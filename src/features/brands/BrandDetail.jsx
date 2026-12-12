@@ -47,6 +47,11 @@ const SmallBox = styled.div`
   font-size: 1.4rem;
 `;
 
+const InheritedFrom = styled.p`
+  font-size: 1.3rem;
+  color: var(--color-grey-500);
+`;
+
 const InfoBox = styled.div`
   display: grid;
   grid-template-areas:
@@ -114,6 +119,8 @@ function BrandDetail() {
     score,
     boycott,
     background,
+    root_background,
+    root_background_brand,
     logo_path,
   } = brand;
 
@@ -213,7 +220,24 @@ function BrandDetail() {
               label="Informations générales :"
               type="vertical"
             >
-              {background || <NoDataItem>--</NoDataItem>}
+              {background ||
+                (root_background ? (
+                  <>
+                    <InheritedFrom>
+                      Hérité de la maison mère{" "}
+                      <ButtonText
+                        onClick={() =>
+                          navigate(`/brands/${root_background_brand.id}`)
+                        }
+                      >
+                        {root_background_brand.name}
+                      </ButtonText>
+                    </InheritedFrom>
+                    <span>{root_background}</span>
+                  </>
+                ) : (
+                  <NoDataItem>--</NoDataItem>
+                ))}
             </DataItem>
 
             <DataItem

@@ -45,12 +45,14 @@ export async function getSearchBrands({ filters, sortBy, page, size }) {
   }
 }
 
-// A brand as an option of the brand select
+// A brand as an option of the brand select. Its background is the one it
+// inherits when it has none: its closest parent brand's, from backgroundBrand
 export function toBrandOption(brand) {
   return {
     value: brand.id,
     label: brand.name,
-    background: brand.background,
+    background: brand.root_background ?? brand.background,
+    backgroundBrand: brand.root_background_brand,
     parent: brand.parent,
   };
 }

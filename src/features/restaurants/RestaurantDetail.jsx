@@ -18,6 +18,7 @@ import { useGoBack } from "@/hooks/useGoBack";
 import Admonition from "@/ui/Admonition";
 import Button from "@/ui/Button";
 import ButtonText from "@/ui/ButtonText";
+import Card from "@/ui/Card";
 import Checkbox from "@/ui/Checkbox";
 import DataItem from "@/ui/DataItem";
 import Empty from "@/ui/Empty";
@@ -68,16 +69,6 @@ import {
   VEGAN_STATUSES,
   YES_NO_UNKNOWN,
 } from "./restaurantConstants";
-
-const Card = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-  padding: 2.4rem;
-  background-color: var(--color-grey-0);
-  border: 1px solid var(--color-grey-100);
-  border-radius: var(--border-radius-md);
-`;
 
 const Columns = styled.div`
   display: grid;
