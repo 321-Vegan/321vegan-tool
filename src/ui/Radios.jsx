@@ -25,6 +25,16 @@ const RadioInput = styled.input.attrs({ type: "radio" })`
   height: 0;
 `;
 
+// Segmented variation: the whole group renders as a single bordered box with
+// a transparent background, and only the selected item carries the border.
+const SegmentedGroup = styled(ButtonGroup)`
+  background-color: transparent;
+  border: 1px solid var(--color-grey-300);
+  border-radius: var(--border-radius-sm);
+  padding: 0.2rem;
+  gap: 0.4rem;
+`;
+
 const LabelButton = styled.label`
   display: flex;
   align-items: center;
@@ -87,6 +97,36 @@ const LabelButton = styled.label`
     `}
 
   ${(props) =>
+    props.$isSegmented &&
+    css`
+      background-color: transparent;
+      box-shadow: none;
+      border: 1px solid transparent;
+      color: var(--color-grey-500);
+      gap: 0;
+      line-height: 1;
+      font-size: 1.6rem;
+
+      ${!props.$isDisabled &&
+      css`
+        &:hover {
+          color: var(--color-grey-700);
+          background-color: var(--color-grey-100);
+        }
+      `}
+
+      ${props.$isSelected &&
+      css`
+        border-color: var(--color-${(props) => props.color}-600);
+        background-color: var(--color-${(props) => props.color}-600);
+
+        &::after {
+          content: none;
+        }
+      `}
+    `}
+
+  ${(props) =>
     props.$isDisabled &&
     css`
       opacity: 0.5;
@@ -103,6 +143,7 @@ function Radios({
   onChange,
   defaultValue = "",
   wrap = "nowrap",
+  segmented = false,
 }) {
   const name = useRef(id);
   const isRequired = useRef(required);
@@ -117,11 +158,13 @@ function Radios({
     onChange(value);
   }
 
+  const Group = segmented ? SegmentedGroup : ButtonGroup;
+
   return (
-    <RadiosContext value={{ selectedValue, select, name, isRequired }}>
-      <ButtonGroup id={id} className={required ? "required" : ""} $wrap={wrap}>
+    <RadiosContext value={{ selectedValue, select, name, isRequired, segmented }}>
+      <Group id={id} className={required ? "required" : ""} $wrap={wrap}>
         {children}
-      </ButtonGroup>
+      </Group>
     </RadiosContext>
   );
 }
@@ -133,11 +176,12 @@ function RadioButton({
   children,
   ...props
 }) {
-  const { selectedValue, select, name } = useContext(RadiosContext);
+  const { selectedValue, select, name, segmented } = useContext(RadiosContext);
   return (
     <LabelButton
       color={color}
       $isSelected={selectedValue === value}
+      $isSegmented={segmented}
       $isDisabled={disabled}
     >
       <RadioInput
