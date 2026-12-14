@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { evaluate } from "@/utils/helpers";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
@@ -9,14 +9,14 @@ import Button from "@/ui/Button";
 import Radios from "@/ui/Radios";
 import Textarea from "@/ui/Textarea";
 import MailtoLink from "@/ui/MailtoLink";
-import Heading from "@/ui/Heading";
 import SpinnerMini from "@/ui/SpinnerMini";
 
 import { HiOutlineCheck, HiOutlineClipboardDocument } from "react-icons/hi2";
 
 import styled from "styled-components";
+import { createMailGenerator } from "./MailGenerator";
 
-const StyledGenerateCheckingMessage = styled.div`
+const StyledGenerateCheckingMessageForm = styled.div`
   width: 40rem;
   display: flex;
   flex-direction: column;
@@ -91,24 +91,6 @@ const MailButton = styled(Button)`
   }
 `;
 
-const TEMPLATES = {
-  fr: {
-    simpleProblem: `Bonjour,\n\nJe souhaiterais savoir si le produit {{ NAME }} (code-barres {{ EAN }}) est adapté à un régime alimentaire végétalien.\nEn effet, il contient l'ingrédient suivant : "{{ PROBLEM_DESCRIPTION }}", un composant pouvant être d’origine animale ou végétale.\nPouvez-vous, s'il vous plait, m'indiquer s'il est d'origine animale ou non ?\n\nMerci d'avance pour votre retour.\n\nCordialement,\n{{ USERNAME }}`,
-    multiProblem: `Bonjour,\n\nJe souhaiterais savoir si le produit {{ NAME }} (code-barres {{ EAN }}) est adapté à un régime alimentaire végétalien.\nEn effet, il contient les ingrédients suivants : "{{ PROBLEM_DESCRIPTION }}", des composants pouvant être d’origine animale ou végétale.\nPouvez-vous, s'il vous plait, m'indiquer s'ils sont d'origine animale ou non ?\n\nMerci d'avance pour votre retour.\n\nCordialement,\n{{ USERNAME }}`,
-    processProblem: `Bonjour,\n\nJe souhaite savoir si le produit {{ NAME }} (code-barres {{ EAN }}) est adapté à un régime alimentaire végétalien.\nMa question porte sur le procédé utilisé pour {{ PROBLEM_DESCRIPTION }}.\nCe procédé implique-t-il l’utilisation d’animaux ou de sous-produits d’origine animale ?\n\nMerci par avance pour votre retour.\n\nCordialement,\n{{ USERNAME }}`,
-  },
-  en: {
-    simpleProblem: `Hello,\n\nI would like to know whether the product {{ NAME }} (barcode {{ EAN }}) is suitable for a vegan diet.\nIt contains the following ingredient: "{{ PROBLEM_DESCRIPTION }}", which can be of either animal or plant origin.\nCould you please let me know whether it is of animal origin or not?\n\nThank you in advance for your reply.\n\nKind regards,\n{{ USERNAME }}`,
-    multiProblem: `Hello,\n\nI would like to know whether the product {{ NAME }} (barcode {{ EAN }}) is suitable for a vegan diet.\nIt contains the following ingredients: "{{ PROBLEM_DESCRIPTION }}", which can be of either animal or plant origin.\nCould you please let me know whether they are of animal origin or not?\n\nThank you in advance for your reply.\n\nKind regards,\n{{ USERNAME }}`,
-    processProblem: `Hello,\n\nI would like to know whether the product {{ NAME }} (barcode {{ EAN }}) is suitable for a vegan diet.\nMy question concerns the process used for {{ PROBLEM_DESCRIPTION }}.\nDoes this process involve the use of animals or animal by-products?\n\nThank you in advance for your reply.\n\nKind regards,\n{{ USERNAME }}`,
-  },
-};
-
-const SUBJECTS = {
-  fr: "Demande concernant le produit {{ NAME }} code barre : {{ EAN }}",
-  en: "Request regarding the product {{ NAME }} barcode: {{ EAN }}",
-};
-
 const PLACEHOLDERS = {
   fr: { NAME: "[NOM DU PRODUIT]", PROBLEM_DESCRIPTION: "[PROBLÈMES]" },
   en: { NAME: "[PRODUCT NAME]", PROBLEM_DESCRIPTION: "[ISSUES]" },
@@ -152,13 +134,21 @@ function CopyButton({ body, error, isCopying, isCopied, onCopy }) {
   );
 }
 
-function GenerateCheckingMessage({ product, onCloseModal }) {
+function GenerateCheckingMessageForm({ product, onCloseModal }) {
   const [body, setBody] = useState("");
+  const [subject, setSubject] = useState("");
   const [language, setLanguage] = useState("fr");
   const [template, setTemplate] = useState(null);
   const { isCopying, isCopied, error, copyToClipboard } = useCopyToClipboard();
   const { currentUser } = useCurrentUserContext();
   const { name, ean, problem_description, brand } = product;
+
+  // MailGenerator
+  const generator = useMemo(() => {
+    const g = createMailGenerator();
+    g.loadConfig()
+    return g;
+  }, []);
 
   function getData(lang) {
     return {
@@ -167,13 +157,16 @@ function GenerateCheckingMessage({ product, onCloseModal }) {
       PROBLEM_DESCRIPTION:
         problem_description?.toLowerCase() ||
         PLACEHOLDERS[lang].PROBLEM_DESCRIPTION,
-      USERNAME: currentUser.nickname,
+        USERNAME: currentUser.nickname
     };
   }
 
   function generate(lang, tpl) {
     if (!tpl) return;
-    setBody(evaluate(TEMPLATES[lang][tpl], getData(lang)));
+    const new_contents = generator.generate({lang: lang, problemType: tpl, ...getData(lang)})
+    
+    setBody(new_contents.body)
+    setSubject(new_contents.subject)
   }
 
   function handleGenerate(value) {
@@ -191,8 +184,7 @@ function GenerateCheckingMessage({ product, onCloseModal }) {
   }
 
   return (
-    <StyledGenerateCheckingMessage>
-      <Heading as="h3">Générer un message de contact</Heading>
+    <StyledGenerateCheckingMessageForm>
       <p>
         Cliquez sur le bouton correspondant au besoin pour générer le message.
       </p>
@@ -251,7 +243,7 @@ function GenerateCheckingMessage({ product, onCloseModal }) {
       <ButtonGroup $variation="center">
         <MailtoLink
           email={brand?.root_email || ""}
-          subject={evaluate(SUBJECTS[language], getData(language))}
+          subject={subject}
           body={body}
         >
           <MailButton
@@ -271,8 +263,8 @@ function GenerateCheckingMessage({ product, onCloseModal }) {
           </a>
         )}
       </ButtonGroup>
-    </StyledGenerateCheckingMessage>
+    </StyledGenerateCheckingMessageForm>
   );
 }
 
-export default GenerateCheckingMessage;
+export default GenerateCheckingMessageForm;
