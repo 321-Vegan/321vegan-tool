@@ -84,6 +84,18 @@ function BoundsWatcher({ onBoundsChange }) {
   return null;
 }
 
+// MapContainer's center is only its initial one: brings the pin back into
+// view when the position is changed elsewhere (e.g. typed by hand).
+function FollowPosition({ center }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map.getBounds().contains(center)) map.setView(center);
+  }, [map, center]);
+
+  return null;
+}
+
 // Shops already in the API around the one being validated, so duplicates
 // are easy to spot. The shop being validated is excluded.
 function ExistingShops({ excludeId }) {
@@ -145,6 +157,7 @@ function ShopMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <FollowPosition center={center} />
         {existingLayer ?? <ExistingShops excludeId={shopId} />}
         <Marker
           position={center}

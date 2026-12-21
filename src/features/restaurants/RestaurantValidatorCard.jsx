@@ -15,6 +15,7 @@ import { formatDate, formatDistanceFromNow } from "@/utils/helpers";
 import Admonition from "@/ui/Admonition";
 import Button from "@/ui/Button";
 import Checkbox from "@/ui/Checkbox";
+import CoordinatesInput from "@/ui/CoordinatesInput";
 import DataItem from "@/ui/DataItem";
 import Heading from "@/ui/Heading";
 import Input from "@/ui/Input";
@@ -385,6 +386,28 @@ function RestaurantValidatorCard({
             placeholder="Pays"
           />
         </Field>
+
+        {!hasStops && (
+          <Field
+            label="Coordonnées"
+            htmlFor="coordinates"
+            hint="Collées depuis Google Maps, ou en déplaçant le repère"
+          >
+            <CoordinatesInput
+              id="coordinates"
+              lat={values.latitude}
+              lng={values.longitude}
+              onChange={({ lat, lng }) =>
+                setValues((current) => ({
+                  ...current,
+                  latitude: lat,
+                  longitude: lng,
+                }))
+              }
+              disabled={isProcessing}
+            />
+          </Field>
+        )}
 
         <Field label="Type" htmlFor="tags">
           <Select
