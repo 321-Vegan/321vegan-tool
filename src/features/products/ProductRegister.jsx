@@ -120,12 +120,8 @@ function ProductRegister({
         matchingBrand = await findBrand(offBrand);
       }
 
-      if (matchingBrand)
-        setMatchedBrand({
-          id: matchingBrand.id,
-          name: matchingBrand.name,
-          background: matchingBrand.background,
-        });
+      // The whole brand: its parent and inherited background are shown too
+      if (matchingBrand) setMatchedBrand(matchingBrand);
 
       setIsPendingBrand(false);
     };

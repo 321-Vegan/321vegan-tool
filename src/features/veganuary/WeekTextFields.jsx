@@ -266,6 +266,14 @@ function WeekTextFields({ week, onChange }) {
         label="Titre"
         onChange={onChange}
       />
+      {typeof week.discord_url === "string" && (
+        <Node
+          value={week.discord_url}
+          path={["discord_url"]}
+          label="Invitation Discord du parcours"
+          onChange={onChange}
+        />
+      )}
       {week.myths?.length > 0 && (
         <Collapsible title="Idées reçues">
           <Node

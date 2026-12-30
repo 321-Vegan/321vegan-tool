@@ -59,6 +59,14 @@ describe("validateWeek", () => {
     expect(errors[0].path).toBe("Jour 1 › Page 1 › Bloc 1");
   });
 
+  it("checks the Discord invite, when there's one", () => {
+    const days = [{ number: 1, steps: [{ type: "myth" }] }];
+    const check = (discord_url) => validateWeek({ ...week(days), discord_url });
+    expect(check("https://discord.gg/invite")).toEqual([]);
+    expect(check("discord.gg/invite")).toHaveLength(1);
+    expect(check("")).toHaveLength(1);
+  });
+
   it("checks the sources, the quiz answers and the week number", () => {
     const errors = validateWeek(
       week([

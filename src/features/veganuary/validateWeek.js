@@ -175,6 +175,13 @@ export function validateWeek(week, { number } = {}) {
   else if (number !== undefined && week.number !== number)
     fail(["Semaine"], `Ce JSON est celui de la semaine ${week.number}`);
   requireString(week, "title", ["Semaine"]);
+  // The course's Discord invite, on one week only: without it, the app hides
+  // its Discord buttons
+  if (
+    week.discord_url !== undefined &&
+    !/^https:\/\/\S+$/.test(week.discord_url)
+  )
+    fail(["Semaine"], "« discord_url » doit être un lien https://");
 
   (week.myths ?? []).forEach((myth, i) => {
     const path = [`Idée reçue ${i + 1}`];
