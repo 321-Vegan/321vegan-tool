@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteProductCategory as deleteProductCategoryApi } from "@/services/apiProductCategories";
 import { productCategoriesKeys } from "./queryKeyFactory";
+import { productsKeys } from "@/features/products/queryKeyFactory";
+import { interestingProductsKeys } from "@/features/interesting-products/queryKeyFactory";
 import toast from "react-hot-toast";
 
 export function useDeleteProductCategory() {
@@ -8,9 +10,11 @@ export function useDeleteProductCategory() {
 
   const { isPending: isDeleting, mutate: deleteProductCategory } = useMutation({
     mutationFn: deleteProductCategoryApi,
-    onSuccess: (data, id) => {
+    onSuccess: (_, { id }) => {
       toast.success("La catégorie de produit a bien été supprimée");
-      queryClient.removeQueries(productCategoriesKeys.detail(id));
+      queryClient.removeQueries({ queryKey: productCategoriesKeys.detail(id) });
+      queryClient.invalidateQueries({ queryKey: productsKeys.all() });
+      queryClient.invalidateQueries({ queryKey: interestingProductsKeys.all() });
       queryClient.invalidateQueries({
         queryKey: productCategoriesKeys.all(),
       });

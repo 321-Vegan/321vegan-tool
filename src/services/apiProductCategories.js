@@ -2,11 +2,12 @@ import { buildURLSearchParams, sortByInputFirst } from "@/utils/helpers";
 import { API_URL } from "@/utils/constants";
 import axiosInstance from "./axiosInstance";
 
-export async function getProductCategories() {
+export async function getProductCategories(includeUnpublished = false) {
   try {
-    const res = await axiosInstance.get(`${API_URL}/product-categories/`);
-    const data = await res.data;
-    return { data: data, count: data?.length };
+    const res = await axiosInstance.get(`${API_URL}/product-categories/`, {
+      params: { include_unpublished: includeUnpublished },
+    });
+    return res.data;
   } catch (error) {
     if (error.response) {
       if (error.response.status === 401) throw error;
@@ -57,34 +58,13 @@ export async function getSearchProductCategories({
 }
 
 export async function getProductCategoriesForSelect(searchName = "") {
-  try {
-    const res = await axiosInstance.get(`${API_URL}/product-categories/`);
-    const data = await res.data;
-    return {
-      data: sortByInputFirst(
-        searchName,
-        data.map((category) => ({
-          value: category.id,
-          label: category.name,
-        }))
-      ),
-    };
-  } catch (error) {
-    if (error.response) {
-      if (error.response.status === 401) throw error;
-      throw new Error(
-        `Couldn't load product categories. Response status: ${error.response.status}`
-      );
-    } else if (error.request) {
-      throw new Error(
-        `Couldn't load product categories. Request error: ${error.request}`
-      );
-    } else {
-      throw new Error(
-        `Couldn't load product categories. Error: ${error.message}`
-      );
-    }
-  }
+  // These pickers are used in the category and Vegandex editing forms.
+  const categories = await getProductCategories(true);
+  const term = searchName.trim().toLowerCase();
+  const matches = categories
+    .filter((category) => category.name.toLowerCase().includes(term))
+    .map((category) => ({ value: category.id, label: category.name }));
+  return { data: sortByInputFirst(term, matches) };
 }
 
 export async function getProductCategory(id) {
@@ -110,11 +90,24 @@ export async function getProductCategory(id) {
   }
 }
 
-export async function createProductCategory(productCategory) {
+export async function createProductCategory({
+  name,
+  image,
+  parent_category_id,
+  is_published = false,
+}) {
   try {
+    const form = new FormData();
+    form.append("name", name);
+    form.append("file", image);
+    form.append("is_published", String(is_published));
+    if (parent_category_id != null) {
+      form.append("parent_category_id", parent_category_id);
+    }
     const res = await axiosInstance.post(
       `${API_URL}/product-categories/`,
-      productCategory
+      form,
+      { headers: { "Content-Type": "multipart/form-data" } }
     );
     const data = await res.data;
     return data;
@@ -123,6 +116,8 @@ export async function createProductCategory(productCategory) {
       if (error.response.status === 401) throw error;
       if (error.response.status === 409)
         throw new Error(`Cette catégorie existe déjà.`);
+      if (typeof error.response.data?.detail === "string")
+        throw new Error(error.response.data.detail);
       throw new Error(
         `Couldn't create product category. Response status: ${error.response.status}`
       );
@@ -198,35 +193,18 @@ export async function uploadProductCategoryImage(id, imageFile) {
   }
 }
 
-export async function deleteProductCategoryImage(id) {
-  try {
-    const res = await axiosInstance.delete(
-      `${API_URL}/product-categories/${id}/image`
-    );
-    const data = await res.data;
-    return data;
-  } catch (error) {
-    if (error.response) {
-      if (error.response.status === 401) throw error;
-      throw new Error(
-        `Couldn't delete image for product category # ${id}. Response status: ${error.response.status}`
-      );
-    } else if (error.request) {
-      throw new Error(
-        `Couldn't delete image for product category # ${id}. Request error: ${error.request}`
-      );
-    } else {
-      throw new Error(
-        `Couldn't delete image for product category # ${id}. Error: ${error.message}`
-      );
-    }
-  }
+export async function getProductCategoryDeletionPreview(id) {
+  const { data } = await axiosInstance.get(
+    `${API_URL}/product-categories/${id}/deletion-preview`
+  );
+  return data;
 }
 
-export async function deleteProductCategory(id) {
+export async function deleteProductCategory({ id, expectedProductCount, expectedChildCount }) {
   try {
     const res = await axiosInstance.delete(
-      `${API_URL}/product-categories/${id}`
+      `${API_URL}/product-categories/${id}`,
+      { params: { expected_product_count: expectedProductCount, expected_child_count: expectedChildCount } }
     );
     const data = await res.data;
     return data;
@@ -235,7 +213,7 @@ export async function deleteProductCategory(id) {
       if (error.response.status === 401) throw error;
       if (error.response.status === 409)
         throw new Error(
-          `Cette catégorie est utilisée par au moins 1 produit d'intérêt.`
+          "Suppression annulée. Rouvrez la confirmation pour vérifier les produits et les sous-catégories concernés."
         );
       throw new Error(
         `Couldn't delete product category # ${id}. Response status: ${error.response.status}`

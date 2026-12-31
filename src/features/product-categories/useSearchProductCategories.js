@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 
 import { PAGE_SIZE } from "@/utils/constants";
+import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
 import { buildQueryFilters } from "@/utils/helpers";
 import { getSearchProductCategories } from "@/services/apiProductCategories";
 
@@ -13,10 +14,14 @@ const filterFields = [
 ];
 
 export function useSearchProductCategories() {
+  const { hasAccess } = useCurrentUserContext();
   const [searchParams] = useSearchParams();
 
   // FILTERS
   const filters = buildQueryFilters(filterFields, searchParams);
+  if (hasAccess("contributor")) {
+    filters.push({ field: "include_unpublished", value: true });
+  }
 
   // SORT
   const sortBy = searchParams.get("sortBy") || "created_at-desc";

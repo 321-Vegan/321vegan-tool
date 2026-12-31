@@ -20,6 +20,7 @@ export function useSearchInterestingProducts() {
 
   // FILTERS
   const filters = buildQueryFilters(filterFields, searchParams);
+  filters.push({ field: "include_unpublished", value: true });
 
   // SORT
   const sortBy = searchParams.get("sortBy") || "created_at-desc";

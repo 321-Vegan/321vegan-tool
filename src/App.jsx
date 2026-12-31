@@ -16,6 +16,7 @@ import { CurrentUserProvider } from "@/contexts/CurrentUserContext";
 import Account from "@/pages/Account";
 import Additive from "@/pages/Additive";
 import Additives from "@/pages/Additives";
+import Alternatives from "@/pages/Alternatives";
 import ApiClients from "@/pages/ApiClients";
 import Brand from "@/pages/Brand";
 import Brands from "@/pages/Brands";
@@ -43,6 +44,7 @@ import Publisher from "@/pages/Publisher";
 import Register from "@/pages/Register";
 import ResetPassword from "@/pages/ResetPassword";
 import Restaurant from "@/pages/Restaurant";
+import RetailChains from "@/pages/RetailChains";
 import RestaurantReviews from "@/pages/RestaurantReviews";
 import Restaurants from "@/pages/Restaurants";
 import RestaurantSuggestions from "@/pages/RestaurantSuggestions";
@@ -118,6 +120,15 @@ function App() {
                 <Route index element={<Navigate replace to="dashboard" />} />
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="products" element={<Products />} />
+                <Route path="alternatives" element={<Alternatives />} />
+                <Route
+                  path="retail-chains"
+                  element={
+                    <ProtectedRouteRole role="contributor">
+                      <RetailChains />
+                    </ProtectedRouteRole>
+                  }
+                />
                 <Route path="products/:productId" element={<Product />} />
                 <Route
                   path="interesting-products"

@@ -1,30 +1,22 @@
 import { formatDistanceFromNow, formatDate } from "@/utils/helpers";
 
 import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
-import { useDeleteProductCategory } from "./useDeleteProductCategory";
+import ConfirmDeleteProductCategory from "./ConfirmDeleteProductCategory";
 
 import Table from "@/ui/Table";
 import Menus from "@/ui/Menus";
 import Stacked from "@/ui/Stacked";
 import NoDataItem from "@/ui/NoDataItem";
 import Modal from "@/ui/Modal";
-import ConfirmAction from "@/ui/ConfirmAction";
 import ImageDetail from "@/ui/ImageDetail";
 
 import UpdateProductCategoryForm from "./UpdateProductCategoryForm";
+import CreateProductCategoryForm from "./CreateProductCategoryForm";
 
-import { HiPencil, HiTrash } from "react-icons/hi2";
-import styled from "styled-components";
-
-const Ref = styled.div`
-  font-size: 1.6rem;
-  font-weight: 600;
-  color: var(--color-grey-600);
-`;
+import { HiPencil, HiPlus, HiTrash } from "react-icons/hi2";
 
 function ProductCategoryTableRow({ productCategory }) {
   const { hasAccess } = useCurrentUserContext();
-  const { isDeleting, deleteProductCategory } = useDeleteProductCategory();
   const {
     id: productCategoryId,
     name,
@@ -68,31 +60,37 @@ function ProductCategoryTableRow({ productCategory }) {
           <Menus.Menu>
             <Menus.Toggle id={productCategoryId} />
             <Menus.List id={productCategoryId}>
+              <Modal.Open opens="add-subcategory">
+                <Menus.Button icon={<HiPlus />}>
+                  Ajouter une sous-catégorie
+                </Menus.Button>
+              </Modal.Open>
               <Modal.Open opens="edit">
                 <Menus.Button icon={<HiPencil />}>Éditer</Menus.Button>
               </Modal.Open>
 
-              <Modal.Open opens="delete">
-                <Menus.Button icon={<HiTrash />}>Supprimer</Menus.Button>
-              </Modal.Open>
+              {hasAccess("admin") && (
+                <Modal.Open opens="delete">
+                  <Menus.Button icon={<HiTrash />}>Supprimer</Menus.Button>
+                </Modal.Open>
+              )}
             </Menus.List>
           </Menus.Menu>
 
+          <Modal.Window name="add-subcategory">
+            <CreateProductCategoryForm parent={productCategory} />
+          </Modal.Window>
           <Modal.Window name="edit">
             <UpdateProductCategoryForm
               productCategoryToUpdate={productCategory}
             />
           </Modal.Window>
 
-          <Modal.Window name="delete">
-            <ConfirmAction
-              variation="delete"
-              title="Supprimer une catégorie de produit"
-              message="Cette action est irréversible. Êtes-vous sûr de vouloir supprimer définitivement cette catégorie de produit ?"
-              onConfirm={() => deleteProductCategory(productCategoryId)}
-              disabled={isDeleting}
-            />
-          </Modal.Window>
+          {hasAccess("admin") && (
+            <Modal.Window name="delete">
+              <ConfirmDeleteProductCategory category={productCategory} />
+            </Modal.Window>
+          )}
         </Modal>
       )}
     </Table.Row>

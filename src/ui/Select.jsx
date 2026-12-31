@@ -1,4 +1,4 @@
-import { cloneElement, useCallback, useEffect, useRef, useState } from "react";
+import { cloneElement, useEffect, useRef, useState } from "react";
 
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -249,9 +249,12 @@ export const EmptyOptions = styled.div`
 
 const Select = ({
   name,
+  "aria-label": ariaLabel,
   onChange,
   createComponent,
   getOptions,
+  options: suppliedOptions,
+  selection,
   defaultOptions = [],
   defaultValue = [],
   required = false,
@@ -266,163 +269,128 @@ const Select = ({
   const debounce = useDebounce(400);
   const [showPicker, setShowPicker] = useState(false);
   const [isPendingOptions, setIsPendingOptions] = useState(false);
-  const [options, setOptions] = useState(defaultOptions);
+  const [searchResults, setSearchResults] = useState([]);
+  const searchRequest = useRef(0);
   const [searchValue, setSearchValue] = useState("");
-  const [selectedValue, setSelectedValue] = useState(
-    isMulti
-      ? [...options.filter((opt) => defaultValue.includes(opt.value))]
-      : options.find((opt) => opt.value === defaultValue[0]),
-  );
+  const [localSelection, setSelectedValue] = useState(() => {
+    const initialOptions = suppliedOptions ?? defaultOptions;
+    return isMulti
+      ? initialOptions.filter((opt) => defaultValue.includes(opt.value))
+      : initialOptions.find((opt) => opt.value === defaultValue[0]);
+  });
+  const selectedValue = selection === undefined ? localSelection : selection;
   const searchRef = useRef();
   const inputRef = useClickOutside(() => setShowPicker(false), false);
 
-  function addOption(opts) {
-    setOptions((options) =>
-      [...new Set([...options, ...opts])].filter(
-        (value, index, self) =>
-          index === self.findIndex((opt) => opt.value === value.value),
-      ),
-    );
-  }
+  const selectedOptions = isMulti ? selectedValue : [selectedValue].filter(Boolean);
+  const hasSelection = selectedOptions.length > 0;
 
-  function removeOption() {
-    setOptions(
-      isMulti
-        ? selectedValue.length > 0
-          ? selectedValue
-          : []
-        : selectedValue
-          ? [selectedValue]
-          : [],
-    );
+  function getChoices() {
+    const term = searchValue.trim().toLowerCase();
+    if (getOptions) return term ? searchResults : selectedOptions;
+    const options = suppliedOptions ?? defaultOptions;
+    return term
+      ? options.filter((option) => option.label.toLowerCase().includes(term))
+      : options;
   }
-
-  function unselectOption(option) {
-    if (disabled || option.disabled) return;
-    return isMulti
-      ? selectedValue.filter((o) => o.value !== option.value)
-      : null;
-  }
+  const choices = getChoices();
 
   function isSelected(option) {
-    if (isMulti) {
-      return selectedValue.filter((o) => o.value === option.value).length > 0;
-    }
-    if (!selectedValue) {
-      return false;
-    }
-    return selectedValue.value === option.value;
+    return selectedOptions.some((item) => item.value === option.value);
   }
-
-  const getChoices = useCallback(() => {
-    if (!getOptions) {
-      if (!searchValue) {
-        return options;
-      }
-      return options.filter(
-        (o) => o.label.toLowerCase().indexOf(searchValue.toLowerCase()) >= 0,
-      );
-    }
-
-    if (isMulti) {
-      return selectedValue.length > 0
-        ? [...new Set([...options, ...selectedValue])]
-        : options;
-    }
-    return selectedValue
-      ? [...new Set([...options, ...[selectedValue]])]
-      : options;
-  }, [getOptions, isMulti, options, searchValue, selectedValue]);
 
   function handleToggle() {
     if (disabled) return;
-    if (getOptions) removeOption();
+    searchRequest.current++;
+    setIsPendingOptions(false);
+    setSearchValue("");
     setShowPicker(!showPicker);
   }
 
   function handleSelectOption(option) {
-    if (option.disabled) return;
-    let newValue;
-
-    if (isMulti) {
-      if (selectedValue.findIndex((o) => o.value === option.value) >= 0) {
-        newValue = unselectOption(option);
-      } else {
-        newValue = [...selectedValue, option];
-      }
-    } else {
-      newValue = option;
+    if (disabled || option.disabled) return;
+    if (isMulti && isSelected(option)) {
+      handleUnselectOption(option);
+      return;
     }
+    const newValue = isMulti ? [...selectedValue, option] : option;
     setSelectedValue(newValue);
     // The whole option(s) come second, for callers needing more than the value
-    onChange(isMulti ? newValue.map((o) => o.value) : option.value, newValue);
+    onChange(isMulti ? newValue.map((item) => item.value) : option.value, newValue);
+    if (!isMulti) setShowPicker(false);
   }
 
   function handleUnselectOption(option) {
     if (disabled || option.disabled) return;
-    const newValue = unselectOption(option);
+    const newValue = isMulti
+      ? selectedValue.filter((item) => item.value !== option.value)
+      : null;
     setSelectedValue(newValue);
-    onChange(isMulti ? newValue.map((o) => o.value) : newValue, newValue);
+    onChange(isMulti ? newValue.map((item) => item.value) : null, newValue);
   }
 
-  function handleCreateOption(option) {
-    addOption([option]);
-    handleSelectOption(option);
-  }
+  function handleSearch(event) {
+    const value = event.target.value;
+    setSearchValue(value);
+    if (!getOptions) return;
 
-  const fetchOptions = async (inputValue) => {
-    try {
-      setIsPendingOptions(true);
-      const data = await getOptions(inputValue);
-      if (data) addOption(data.data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsPendingOptions(false);
-    }
-  };
+    const query = value.trim();
+    const request = ++searchRequest.current;
+    setSearchResults([]);
+    setIsPendingOptions(Boolean(query));
+    if (!query) return;
 
-  function handleSearch(e) {
-    const inputSearch = e.target.value.trim();
-    setSearchValue(e.target.value);
-    if (getOptions) {
-      removeOption();
-      if (!inputSearch) return;
-      debounce(() => {
-        fetchOptions(inputSearch);
-      });
-    }
+    debounce(async () => {
+      if (request !== searchRequest.current) return;
+      try {
+        const result = await getOptions(query);
+        if (request === searchRequest.current) {
+          setSearchResults(result?.data ?? []);
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (request === searchRequest.current) setIsPendingOptions(false);
+      }
+    });
   }
 
   useEffect(() => {
-    setSearchValue("");
     if (showPicker && searchRef.current) {
       searchRef.current.focus();
     }
   }, [showPicker]);
 
-  const choices = getChoices();
-
   return (
     <SelectContainer
+      ref={inputRef}
       $isDisabled={disabled}
       $variation={variation}
       className={required ? "required" : ""}
       id={name}
     >
-      <SelectToggle ref={inputRef} onClick={handleToggle} role="listbox">
-        <SelectedContent
-          $isPlaceholder={
-            !selectedValue || selectedValue.length === 0 ? true : false
+      <SelectToggle
+        onClick={handleToggle}
+        role="listbox"
+        aria-label={ariaLabel}
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            handleToggle();
           }
-        >
-          {!selectedValue || selectedValue.length === 0 ? (
+        }}
+        aria-expanded={showPicker}
+        aria-disabled={disabled}
+      >
+        <SelectedContent $isPlaceholder={!hasSelection}>
+          {!hasSelection ? (
             placeHolder
           ) : isMulti ? (
             <MultiValuesContainer>
-              {selectedValue.map((o, i) => (
+              {selectedValue.map((o) => (
                 <MultiValuesItem
-                  key={`${o.value}-${i}`}
+                  key={o.value}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleUnselectOption(o);
@@ -448,7 +416,7 @@ const Select = ({
           </Modal.Open>
           <Modal.Window name={`create-options-${name}`}>
             {cloneElement(createComponent, {
-              onCreateOption: handleCreateOption,
+              onCreateOption: handleSelectOption,
             })}
           </Modal.Window>
         </Modal>
@@ -462,6 +430,14 @@ const Select = ({
                 type="search"
                 id={`${name}-search`}
                 onChange={handleSearch}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setShowPicker(false);
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    const first = choices.find((option) => !option.disabled);
+                    if (first && !isPendingOptions) handleSelectOption(first);
+                  }
+                }}
                 value={searchValue}
                 ref={searchRef}
                 placeholder={!getOptions ? "Filtrer..." : "Rechercher..."}
@@ -486,13 +462,15 @@ const Select = ({
                 $disabled={option.disabled}
                 $variation={variation}
                 role="option"
+                aria-selected={isSelected(option)}
+                aria-disabled={Boolean(option.disabled)}
               >
                 <GiCheckMark />
                 {option.label}
                 {isSelected(option) && isNullable && <HiXMark />}
               </SelectOption>
             ))
-          ) : (
+          ) : !isPendingOptions && (
             <EmptyOptions>Aucun résultat</EmptyOptions>
           )}
         </SelectPicker>
