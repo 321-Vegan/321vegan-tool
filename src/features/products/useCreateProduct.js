@@ -18,6 +18,7 @@ export function useCreateProduct() {
       ean,
       name,
       description,
+      problem_description,
       biodynamic,
       has_non_vegan_old_receipe,
       image,
@@ -29,17 +30,25 @@ export function useCreateProduct() {
         ean,
         name,
         description,
+        problem_description,
         biodynamic,
         has_non_vegan_old_receipe,
         brand_id: brand_id || null,
       });
       if (image) {
-        product = await uploadProductImage(product.id, image);
+        try {
+          product = await uploadProductImage(product.id, image);
+        } catch {
+          toast.error(
+            "Produit créé. L’envoi de la photo a échoué. Vous pouvez la réajouter depuis sa fiche.",
+          );
+          return product;
+        }
       }
-      return Promise.resolve(product);
+      toast.success("Le produit a bien été créé");
+      return product;
     },
     onSuccess: () => {
-      toast.success("Le produit a bien été créé");
       queryClient.invalidateQueries({
         queryKey: productsKeys.all(),
       });

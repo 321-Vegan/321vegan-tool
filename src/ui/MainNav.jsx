@@ -12,6 +12,7 @@ import {
   HiOutlineEnvelope,
   HiOutlineTrophy,
   HiOutlineRectangleGroup,
+  HiOutlineFolderOpen,
   HiOutlineCheckCircle,
   HiOutlineShieldCheck,
   HiOutlineDocumentCheck,
@@ -222,6 +223,12 @@ function MainNav() {
               <NestedNavLink to="/products">
                 <PiPlant />
                 <span>Produits</span>
+              </NestedNavLink>
+            </li>
+            <li>
+              <NestedNavLink to="/alternatives">
+                <HiOutlineFolderOpen />
+                <span>Alternatives</span>
               </NestedNavLink>
             </li>
             {hasAccess("admin") && (

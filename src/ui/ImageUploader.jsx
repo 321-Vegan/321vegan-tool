@@ -208,7 +208,7 @@ function ImageUploader({
             ref={inputRef}
             id={`${id}-uploader`}
             type="file"
-            accept="image/*"
+            accept=".png,.jpg,.jpeg,.webp"
             onChange={(e) => handleSelectFile(e.target.files[0])}
             disabled={disabled}
             required={required}

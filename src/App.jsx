@@ -16,6 +16,7 @@ import { CurrentUserProvider } from "@/contexts/CurrentUserContext";
 import Account from "@/pages/Account";
 import Additive from "@/pages/Additive";
 import Additives from "@/pages/Additives";
+import Alternatives from "@/pages/Alternatives";
 import ApiClients from "@/pages/ApiClients";
 import Brand from "@/pages/Brand";
 import Brands from "@/pages/Brands";
@@ -118,6 +119,7 @@ function App() {
                 <Route index element={<Navigate replace to="dashboard" />} />
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="products" element={<Products />} />
+                <Route path="alternatives" element={<Alternatives />} />
                 <Route path="products/:productId" element={<Product />} />
                 <Route
                   path="interesting-products"

@@ -1,5 +1,10 @@
 export const productCategoriesKeys = {
   all: () => ["productCategories"],
+  tree: (includeUnpublished) => [
+    ...productCategoriesKeys.all(),
+    "tree",
+    includeUnpublished,
+  ],
   lists: () => [...productCategoriesKeys.all(), "list"],
   list: (filters, sortBy, page, size) => [
     ...productCategoriesKeys.lists(),
@@ -8,6 +13,7 @@ export const productCategoriesKeys = {
     page,
     size,
   ],
+  deletionPreview: (id) => [...productCategoriesKeys.all(), "deletion-preview", id],
   details: () => [...productCategoriesKeys.all(), "detail"],
   detail: (id) => [...productCategoriesKeys.details(), id],
 };

@@ -2,25 +2,26 @@ import { useController, useForm } from "react-hook-form";
 
 import { getProductCategoriesForSelect } from "@/services/apiProductCategories";
 import { useUpdateProductCategory } from "./useUpdateProductCategory";
+import CategoryPublicationField from "./CategoryPublicationField";
 
 import Button from "@/ui/Button";
 import Form from "@/ui/Form";
 import FormRow from "@/ui/FormRow";
 import Input from "@/ui/Input";
 import Select from "@/ui/Select";
-import Spinner from "@/ui/Spinner";
 import ImageUploader from "@/ui/ImageUploader";
 
 function UpdateProductCategoryForm({ productCategoryToUpdate, onCloseModal }) {
   const { id: updateId, ...updateValues } = productCategoryToUpdate;
-  const { isUpdating, updateProductCategory } = useUpdateProductCategory();
   const { register, formState, handleSubmit, reset, control } = useForm({
     defaultValues: {
       ...updateValues,
-      parent_category_id: productCategoryToUpdate.parent?.id || null,
+      parent_category_id:
+        updateValues.parent_category_id ?? updateValues.parent?.id ?? null,
+      is_published: updateValues.is_published ?? false,
     },
   });
-  const { errors } = formState;
+  const { errors, dirtyFields } = formState;
 
   const { field: parentField } = useController({
     name: "parent_category_id",
@@ -31,11 +32,20 @@ function UpdateProductCategoryForm({ productCategoryToUpdate, onCloseModal }) {
     name: "image",
     control,
     defaultValue: productCategoryToUpdate.image || null,
+    rules: { required: "Une image est obligatoire." },
   });
+  const { isUpdating, updateProductCategory } = useUpdateProductCategory(
+    imageField.onChange,
+  );
 
   function onSubmit(data) {
+    const changes = Object.fromEntries(
+      ["name", "parent_category_id", "is_published"]
+        .filter((key) => dirtyFields[key])
+        .map((key) => [key, data[key]]),
+    );
     updateProductCategory(
-      { newData: data, id: updateId },
+      { changes, image: data.image, id: updateId },
       {
         onSuccess: () => {
           reset();
@@ -44,8 +54,6 @@ function UpdateProductCategoryForm({ productCategoryToUpdate, onCloseModal }) {
       },
     );
   }
-
-  if (isUpdating) return <Spinner />;
 
   return (
     <Form
@@ -92,9 +100,18 @@ function UpdateProductCategoryForm({ productCategoryToUpdate, onCloseModal }) {
           id="image"
           onUpload={imageField.onChange}
           disabled={isUpdating}
-          defaultValue={imageField.value}
+          defaultValue={
+            typeof imageField.value === "string" ? imageField.value : null
+          }
+          required={!imageField.value}
         />
       </FormRow>
+
+      <CategoryPublicationField
+        control={control}
+        disabled={isUpdating}
+        hasParent={parentField.value != null}
+      />
 
       <FormRow>
         <Button

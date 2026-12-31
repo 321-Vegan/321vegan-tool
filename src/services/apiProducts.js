@@ -53,11 +53,18 @@ export async function getProducts() {
   }
 }
 
-export async function getSearchProducts({ filters, sortBy, page, size }) {
+export async function getSearchProducts({
+  filters,
+  sortBy,
+  page,
+  size,
+  signal,
+}) {
   try {
     const params = buildURLSearchParams(filters, sortBy, page, size);
     const res = await axiosInstance.get(
       [`${API_URL}/products/search`, params].filter(Boolean).join("?"),
+      { signal },
     );
     const data = await res.data;
     return { data: data.items, count: data.total };
@@ -76,6 +83,26 @@ export async function getSearchProducts({ filters, sortBy, page, size }) {
         `Couldn't load searched products. Error: ${error.message}`,
       );
     }
+  }
+}
+
+// The Vegandex-style picker filters names and partial EANs locally. Read every
+// page for this brand so a match can also come from beyond the first 100 items.
+export async function getProductsByBrand(brandId, productType, signal) {
+  const filters = [{ field: "brand___id", value: brandId }];
+  if (productType) filters.push({ field: "product_type", value: productType });
+  const products = [];
+  const size = 100;
+  for (let page = 1; ; page++) {
+    const { data, count } = await getSearchProducts({
+      filters,
+      sortBy: "id-asc",
+      page,
+      size,
+      signal,
+    });
+    products.push(...data);
+    if (data.length < size || page * size >= count) return products;
   }
 }
 
@@ -169,6 +196,12 @@ export async function createProduct(product) {
   }
 }
 
+function productLockError(detail) {
+  return new Error(
+    `Ce produit est en cours de vérification par ${detail.locked_by}.`,
+  );
+}
+
 export async function updateProduct(id, product) {
   try {
     const res = await axiosInstance.put(`${API_URL}/products/${id}`, product);
@@ -180,9 +213,12 @@ export async function updateProduct(id, product) {
       if (error.response.status === 409)
         throw new Error(`Ce produit existe déjà.`);
       if (error.response.status === 423)
-        throw new Error(
-          `Ce produit est en cours de vérification par ${error.response.data.detail.locked_by}.`,
-        );
+        throw productLockError(error.response.data.detail);
+      if (
+        error.response.status === 400 &&
+        typeof error.response.data?.detail === "string"
+      )
+        throw new Error(error.response.data.detail);
       throw new Error(
         `Couldn't update product # ${id}. Response status: ${error.response.status}`,
       );
@@ -278,13 +314,37 @@ export async function deleteProduct(id) {
   }
 }
 
-export async function uploadProductImage(id, imageFile) {
+export function uploadProductImage(id, imageFile) {
+  return uploadProductPhoto(id, imageFile, "image");
+}
+
+export function uploadProductFeaturedPhoto(id, imageFile) {
+  return uploadProductPhoto(id, imageFile, "featured-photo");
+}
+
+const unsupportedPhoto =
+  "Format non pris en charge. Choisissez une image JPG, PNG ou WebP.";
+const oversizedPhoto = "L’image dépasse la taille maximale de 5 Mo.";
+
+export function getProductPhotoError(file) {
+  if (!file) return null;
+  if (
+    !/\.(png|jpe?g|webp)$/i.test(file.name) ||
+    !["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(file.type)
+  ) {
+    return unsupportedPhoto;
+  }
+  if (file.size > 5 * 1024 * 1024) return oversizedPhoto;
+  return null;
+}
+
+async function uploadProductPhoto(id, imageFile, endpoint) {
   try {
     const formData = new FormData();
     formData.append("file", imageFile);
 
     const res = await axiosInstance.post(
-      `${API_URL}/products/${id}/image`,
+      `${API_URL}/products/${id}/${endpoint}`,
       formData,
       {
         headers: {
@@ -297,8 +357,21 @@ export async function uploadProductImage(id, imageFile) {
   } catch (error) {
     if (error.response) {
       if (error.response.status === 401) throw error;
+      const detail = error.response.data?.detail;
+      if (error.response.status === 423) throw productLockError(detail);
+      if (typeof detail === "string") {
+        const reason = detail.replace(/^Error uploading image: 400: /, "");
+        if (reason === "Unsupported file format. Use JPG, PNG or WebP.")
+          throw new Error(unsupportedPhoto);
+        if (reason === "File is too large. Maximum size: 5MB.")
+          throw new Error(oversizedPhoto);
+        if (reason === "Invalid image file.")
+          throw new Error(
+            "L’image est illisible. Essayez de la réexporter en PNG ou en JPEG.",
+          );
+      }
       throw new Error(
-        `Couldn't upload image for product # ${id}. Response status: ${error.response.status}`,
+        `L’envoi de la photo a échoué (HTTP ${error.response.status}).`,
       );
     } else if (error.request) {
       throw new Error(
@@ -389,41 +462,6 @@ export async function deleteProductBrandAnswer(id) {
     } else {
       throw new Error(
         `Couldn't delete brand answer for product # ${id}. Error: ${error.message}`,
-      );
-    }
-  }
-}
-
-export async function getProductsForSelect(filters = []) {
-  try {
-    const sortBy = "name-asc";
-    const page = 1;
-    const size = 100;
-    const params = buildURLSearchParams(filters, sortBy, page, size);
-    const res = await axiosInstance.get(
-      [`${API_URL}/products/search`, params].filter(Boolean).join("?"),
-    );
-    const data = await res.data;
-    return {
-      data: data.items.map((item) => ({
-        value: item.id,
-        label: item.name,
-        ean: item.ean,
-      })),
-    };
-  } catch (error) {
-    if (error.response) {
-      if (error.response.status === 401) throw error;
-      throw new Error(
-        `Couldn't load searched products for select. Response status: ${error.response.status}`,
-      );
-    } else if (error.request) {
-      throw new Error(
-        `Couldn't load searched products for select. Request error: ${error.request}`,
-      );
-    } else {
-      throw new Error(
-        `Couldn't load searched products for select. Error: ${error.message}`,
       );
     }
   }

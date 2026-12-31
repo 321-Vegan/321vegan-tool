@@ -1,6 +1,12 @@
 export const productsKeys = {
   all: () => ["products"],
   lists: () => [...productsKeys.all(), "list"],
+  byBrand: (brandId, productType) => [
+    ...productsKeys.lists(),
+    "byBrand",
+    brandId,
+    productType,
+  ],
   list: (filters, sortBy, page, size) => [
     ...productsKeys.lists(),
     filters,
