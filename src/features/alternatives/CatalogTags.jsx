@@ -12,7 +12,8 @@ const Tags = styled.div`
 
 // What is known about an alternative, and what is still to fill in.
 function CatalogTags({ product }) {
-  const { status, state, is_bio, retail_chains = [], brand } = product;
+  const { status, state, featured_photo, is_bio, retail_chains, brand } =
+    product;
   return (
     <Tags>
       {status !== "VEGAN" && PRODUCT_STATUSES[status] && (
@@ -26,6 +27,7 @@ function CatalogTags({ product }) {
         </Tag>
       )}
       {brand?.boycott && <Tag type="red">Boycott</Tag>}
+      {!featured_photo?.trim() && <Tag type="orange">Photo à ajouter</Tag>}
       {is_bio == null ? (
         <Tag type="orange">Bio à renseigner</Tag>
       ) : (
@@ -33,7 +35,7 @@ function CatalogTags({ product }) {
           {is_bio ? "Bio" : "Non bio"}
         </Tag>
       )}
-      {retail_chains.length ? (
+      {retail_chains?.length ? (
         retail_chains.map(({ id, name }) => (
           <Tag key={id} type="silver">
             {name}

@@ -72,7 +72,7 @@ export default function AddCategoryProduct({
   const changes = selected ? catalogChanges(selected, values) : {};
   if (selected && !inCategory) changes.category_id = category.id;
   const hasChanges = Object.keys(changes).length > 0;
-  const notVegan = selected && !inCategory && selected.status !== "VEGAN";
+  const notVegan = selected && selected.status !== "VEGAN";
   const notFood = selected && selected.product_type !== "FOOD";
   const source = categories.find((item) => item.id === selected?.category_id);
   const currentPhoto = selected?.featured_photo || selected?.image;

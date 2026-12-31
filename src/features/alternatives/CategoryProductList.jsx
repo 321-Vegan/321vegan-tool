@@ -56,6 +56,8 @@ export function FoodProductList({
   const filters = [
     { field: "product_type", value: "FOOD" },
     { field: "category_id", value: category.id },
+    // Other products can have a category too, without being alternatives
+    { field: "status", value: "VEGAN" },
   ];
   const title = `Produits de ${category.name}`;
   return (
@@ -73,7 +75,7 @@ export function FoodProductList({
 }
 
 // The alternatives of every category with something to fill in: "bio",
-// "retail_chains" or "any".
+// "retail_chains" or "any" (one of them, or the photo).
 export function MissingCatalogList({ missing, categories, canEdit }) {
   return (
     <CategoryProductList

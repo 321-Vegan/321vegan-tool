@@ -100,6 +100,14 @@ it("refuses a product that is not vegan", async () => {
   expect(screen.getByRole("button", { name: "Ajouter" })).toBeDisabled();
 });
 
+it("refuses it even when it already has this category", async () => {
+  found = [{ ...product, status: "NON_VEGAN", category_id: category.id }];
+  await search("3017620422003", /Jus/);
+  fireEvent.click(screen.getByRole("radio", { name: "Bio" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Non vegan");
+  expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+});
+
 it("takes the label and the chains from Open Food Facts on demand", async () => {
   getOffProduct.mockResolvedValue({
     labels_tags: ["en:organic"],
