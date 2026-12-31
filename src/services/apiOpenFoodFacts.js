@@ -18,3 +18,17 @@ export async function getProductData(ean) {
   }
   return data?.product;
 }
+
+const CATALOG_FIELDS =
+  "brands,product_name_fr,product_name,image_url,ingredients_text,additives_tags,labels_tags,stores";
+
+// The product on Open Food Facts, or null when it isn't there.
+export async function getOffProduct(ean) {
+  const res = await fetch(
+    `${OFF_API_URL}/product/${ean}?product_type=all&fields=${CATALOG_FIELDS}`,
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Open Food Facts: HTTP ${res.status}`);
+  const data = await res.json();
+  return data.product ?? null;
+}

@@ -98,6 +98,7 @@ const StyledImage = styled.img`
   border-radius: var(--border-radius-sm);
   max-height: 10rem;
   max-width: 90%;
+  background: ${(props) => props.$background || "none"};
 `;
 
 const ResetButton = styled(ButtonIcon).attrs({ type: "button" })`
@@ -128,6 +129,7 @@ function ImageUploader({
   disabled,
   onUpload,
   required = false,
+  previewBackground,
 }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -219,7 +221,11 @@ function ImageUploader({
 
       {preview && (
         <PreviewBox>
-          <StyledImage src={preview} alt="Image" />
+          <StyledImage
+            src={preview}
+            alt="Image"
+            $background={previewBackground}
+          />
           <ResetButton
             onClick={() => handleSelectFile(null)}
             disabled={disabled}

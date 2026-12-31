@@ -117,6 +117,8 @@ function ProductInfo({ product }) {
     checkings,
     has_non_vegan_old_receipe,
     biodynamic,
+    is_bio,
+    retail_chains,
     image,
     brand_answer,
   } = product;
@@ -164,6 +166,12 @@ function ProductInfo({ product }) {
               </Tag>
             </DataList.Item>
             <DataList.Item label="Description">{description}</DataList.Item>
+            <DataList.Item label="Bio" empty="À renseigner">
+              {is_bio != null && <YesNoTag value={is_bio} />}
+            </DataList.Item>
+            <DataList.Item label="Enseignes" empty="À renseigner">
+              {retail_chains?.map(({ name }) => name).join(", ")}
+            </DataList.Item>
             <DataList.Item label="Créé depuis OpenFoodFacts">
               <YesNoTag value={created_from_off} />
             </DataList.Item>

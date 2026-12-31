@@ -5,6 +5,7 @@ import {
   HiChevronDown,
   HiChevronRight,
   HiOutlineFolderOpen,
+  HiOutlineFolderPlus,
   HiPlus,
 } from "react-icons/hi2";
 import styled from "styled-components";
@@ -13,6 +14,7 @@ import { useCurrentUserContext } from "@/contexts/CurrentUserContext";
 import AddCategoryProduct from "@/features/alternatives/AddCategoryProduct";
 import {
   FoodProductList,
+  MissingCatalogList,
   VegandexProductList,
 } from "@/features/alternatives/CategoryProductList";
 import CreateProductCategoryForm from "@/features/product-categories/CreateProductCategoryForm";
@@ -22,6 +24,8 @@ import ButtonIcon from "@/ui/ButtonIcon";
 import ButtonText from "@/ui/ButtonText";
 import Heading from "@/ui/Heading";
 import Modal from "@/ui/Modal";
+import Radios from "@/ui/Radios";
+import Row from "@/ui/Row";
 import Spinner from "@/ui/Spinner";
 
 const Tree = styled.ul`
@@ -69,11 +73,16 @@ const Contents = styled.div`
   }
 `;
 
+const VIEWS = [
+  { value: "tree", label: "Par catégorie", color: "green" },
+  { value: "any", label: "À compléter", color: "yellow" },
+  { value: "bio", label: "Bio à renseigner", color: "yellow" },
+  { value: "retail_chains", label: "Enseignes à renseigner", color: "yellow" },
+];
+
 function CategoryBranch({ category, categories, childrenByParent, canEdit }) {
   const [open, setOpen] = useState(false);
   const children = childrenByParent.get(category.id);
-  const isRoot = category.parent_category_id == null;
-  const addAction = isRoot ? "Ajouter une sous-catégorie" : "Ajouter un produit";
   return (
     <li>
       <BranchHeader>
@@ -82,24 +91,32 @@ function CategoryBranch({ category, categories, childrenByParent, canEdit }) {
         </Toggle>
         {canEdit && (
           <Modal>
-            <Modal.Open opens="add">
+            <Modal.Open opens="add-product">
               <ButtonIcon
                 type="button"
-                aria-label={`${addAction} à ${category.name}`}
-                title={addAction}
+                aria-label={`Ajouter un produit à ${category.name}`}
+                title="Ajouter un produit"
               >
                 <HiPlus aria-hidden="true" />
               </ButtonIcon>
             </Modal.Open>
-            <Modal.Window name="add">
-              {isRoot ? (
-                <CreateProductCategoryForm
-                  parent={category}
-                  onCreated={() => setOpen(true)}
-                />
-              ) : (
-                <AddCategoryProduct category={category} categories={categories} />
-              )}
+            <Modal.Window name="add-product">
+              <AddCategoryProduct category={category} categories={categories} />
+            </Modal.Window>
+            <Modal.Open opens="add-category">
+              <ButtonIcon
+                type="button"
+                aria-label={`Ajouter une sous-catégorie à ${category.name}`}
+                title="Ajouter une sous-catégorie"
+              >
+                <HiOutlineFolderPlus aria-hidden="true" />
+              </ButtonIcon>
+            </Modal.Open>
+            <Modal.Window name="add-category">
+              <CreateProductCategoryForm
+                parent={category}
+                onCreated={() => setOpen(true)}
+              />
             </Modal.Window>
           </Modal>
         )}
@@ -119,15 +136,16 @@ function CategoryBranch({ category, categories, childrenByParent, canEdit }) {
               ))}
             </ul>
           )}
-          {!isRoot && (
-            <FoodProductList
-              category={category}
-              categories={categories}
-              canEdit={canEdit}
-              showHeading={Boolean(children)}
-            />
-          )}
-          <VegandexProductList category={category} includeUnpublished={canEdit} />
+          <FoodProductList
+            category={category}
+            categories={categories}
+            canEdit={canEdit}
+            showHeading={Boolean(children)}
+          />
+          <VegandexProductList
+            category={category}
+            includeUnpublished={canEdit}
+          />
         </Contents>
       )}
     </li>
@@ -137,7 +155,13 @@ function CategoryBranch({ category, categories, childrenByParent, canEdit }) {
 export default function Alternatives() {
   const { hasAccess } = useCurrentUserContext();
   const canEdit = hasAccess("contributor");
-  const { data: categories, isPending, isError, refetch } = useQuery({
+  const [view, setView] = useState("tree");
+  const {
+    data: categories,
+    isPending,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: productCategoriesKeys.tree(canEdit),
     queryFn: () => getProductCategories(canEdit),
   });
@@ -156,9 +180,18 @@ export default function Alternatives() {
 
   return (
     <>
-      <Heading as="h1">
-        <HiOutlineFolderOpen /> Alternatives
-      </Heading>
+      <Row type="horizontal">
+        <Heading as="h1">
+          <HiOutlineFolderOpen /> Alternatives
+        </Heading>
+        <Radios id="alternatives-view" defaultValue={view} onChange={setView}>
+          {VIEWS.map(({ value, label, color }) => (
+            <Radios.RadioButton key={value} value={value} color={color}>
+              {label}
+            </Radios.RadioButton>
+          ))}
+        </Radios>
+      </Row>
       {isPending ? (
         <Spinner />
       ) : isError ? (
@@ -173,6 +206,12 @@ export default function Alternatives() {
             <Link to="/categories">Gérer les catégories</Link>
           )}
         </p>
+      ) : view !== "tree" ? (
+        <MissingCatalogList
+          missing={view}
+          categories={categories}
+          canEdit={canEdit}
+        />
       ) : (
         <Tree aria-label="Catégories alimentaires">
           {childrenByParent.get(null)?.map((category) => (

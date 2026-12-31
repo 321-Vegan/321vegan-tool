@@ -16,9 +16,11 @@ import Select from "@/ui/Select";
 import Modal from "@/ui/Modal";
 import ConfirmAction from "@/ui/ConfirmAction";
 import SpinnerMini from "@/ui/SpinnerMini";
+import RetailChainSelect from "@/features/retail-chains/RetailChainSelect";
 import ShopMap from "./ShopMap";
 import { SHOP_TYPES } from "./shopTypes";
 import { useReverseGeocode } from "./useReverseGeocode";
+import { useShopChain } from "./useShopChain";
 
 const Card = styled.div`
   display: grid;
@@ -67,6 +69,13 @@ const FieldRow = styled.div`
   padding: 0.6rem 0;
 `;
 
+const ChainNote = styled.p`
+  margin-top: 0.4rem;
+  font-size: 1.2rem;
+  font-weight: ${(props) => (props.$isWarning ? 600 : 400)};
+  color: var(--color-${(props) => (props.$isWarning ? "yellow-800" : "grey-500")});
+`;
+
 const FieldLabel = styled.label`
   font-weight: 500;
 `;
@@ -80,6 +89,14 @@ function Field({ label, htmlFor, children }) {
   );
 }
 
+function chainNote({ chainId, isChosen, isAutomatic }) {
+  if (isChosen) return "Choisie à la main.";
+  if (chainId == null)
+    return "Aucune enseigne reconnue. Choisissez-la, ou laissez vide pour un magasin indépendant.";
+  if (isAutomatic) return "Reconnue d'après le nom, à vérifier.";
+  return "Déjà enregistrée pour ce magasin.";
+}
+
 function ShopValidatorCard({ shop, onValidate, onDelete, isProcessing }) {
   const { created_at } = shop;
 
@@ -88,6 +105,10 @@ function ShopValidatorCard({ shop, onValidate, onDelete, isProcessing }) {
   const [city, setCity] = useState(shop.city || "");
   const [country, setCountry] = useState(shop.country || "");
   const [shopType, setShopType] = useState(shop.shop_type || null);
+  const { chainId, isChosen, isAutomatic, chooseChain } = useShopChain(
+    shop,
+    name,
+  );
   const [position, setPosition] = useState({
     lat: shop.latitude,
     lng: shop.longitude,
@@ -122,6 +143,8 @@ function ShopValidatorCard({ shop, onValidate, onDelete, isProcessing }) {
       city,
       country,
       shop_type: shopType,
+      // Left out when untouched: the API then follows a corrected name
+      ...(isChosen && { retail_chain_id: chainId }),
       latitude: position.lat,
       longitude: position.lng,
     });
@@ -162,6 +185,19 @@ function ShopValidatorCard({ shop, onValidate, onDelete, isProcessing }) {
             disabled={isProcessing}
             placeholder="Nom du lieu"
           />
+        </Field>
+
+        <Field label="Enseigne" htmlFor="retail_chains">
+          <div>
+            <RetailChainSelect
+              value={chainId}
+              onChange={chooseChain}
+              disabled={isProcessing}
+            />
+            <ChainNote $isWarning={!isChosen && chainId == null}>
+              {chainNote({ chainId, isChosen, isAutomatic })}
+            </ChainNote>
+          </div>
         </Field>
 
         <DataItem icon={<HiOutlineCalendar />} label="Créé" type="horizontal">

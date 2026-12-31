@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { HiArrowRight, HiXMark } from "react-icons/hi2";
+import { HiArrowRight, HiPencil, HiXMark } from "react-icons/hi2";
 import toast from "react-hot-toast";
 import styled from "styled-components";
 
@@ -13,6 +13,7 @@ import ButtonIcon from "@/ui/ButtonIcon";
 import Heading from "@/ui/Heading";
 import Modal from "@/ui/Modal";
 import SelectHtml from "@/ui/SelectHtml";
+import EditCatalog from "./EditCatalog";
 
 const Actions = styled.div`
   display: flex;
@@ -71,13 +72,13 @@ function ChangeProductCategory({
       <Heading as="h2">{title}</Heading>
       {!remove && (
         <label>
-          Sous-catégorie de destination
+          Catégorie de destination
           <SelectHtml
             value={chosenId}
             onChange={(event) => setChosenId(event.target.value)}
             disabled={isPending}
             options={[
-              { value: "", label: "Choisir une sous-catégorie" },
+              { value: "", label: "Choisir une catégorie" },
               ...destinations
                 .map((item) => ({ value: item.id, label: categoryPath(item) }))
                 .sort((a, b) => a.label.localeCompare(b.label, "fr")),
@@ -110,24 +111,39 @@ export default function ProductCategoryActions({ product, destinations }) {
   return (
     <Actions>
       <Modal>
+        <Modal.Open opens="catalog">
+          <ButtonIcon
+            type="button"
+            aria-label={`Modifier le bio et les enseignes de ${name}`}
+            title="Modifier le bio et les enseignes"
+          >
+            <HiPencil aria-hidden="true" />
+          </ButtonIcon>
+        </Modal.Open>
+        <Modal.Window name="catalog">
+          <EditCatalog product={product} />
+        </Modal.Window>
         <Modal.Open opens="move">
           <ButtonIcon
             type="button"
-            aria-label={`Déplacer ${name} vers une autre sous-catégorie`}
-            title="Déplacer vers une autre sous-catégorie"
+            aria-label={`Déplacer ${name} vers une autre catégorie`}
+            title="Déplacer vers une autre catégorie"
             disabled={destinations.length === 0}
           >
             <HiArrowRight aria-hidden="true" />
           </ButtonIcon>
         </Modal.Open>
         <Modal.Window name="move">
-          <ChangeProductCategory product={product} destinations={destinations} />
+          <ChangeProductCategory
+            product={product}
+            destinations={destinations}
+          />
         </Modal.Window>
         <Modal.Open opens="remove">
           <RemoveButton
             type="button"
-            aria-label={`Retirer ${name} de la sous-catégorie`}
-            title="Retirer de la sous-catégorie"
+            aria-label={`Retirer ${name} de la catégorie`}
+            title="Retirer de la catégorie"
           >
             <HiXMark aria-hidden="true" />
           </RemoveButton>

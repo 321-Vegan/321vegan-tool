@@ -11,7 +11,8 @@ const ImageContainer = styled.div`
 const Img = styled.img`
   display: block;
   aspect-ratio: 1;
-  object-fit: cover;
+  object-fit: ${(props) => (props.$background ? "contain" : "cover")};
+  background: ${(props) => props.$background || "none"};
   object-position: center;
   border-radius: var(--border-radius-sm);
   width: ${(props) => `${props.$size}rem`};
@@ -40,11 +41,17 @@ function ImageDetail({
   previewBaseUrl = API_URL,
   alt = "Logo",
   size = 4,
+  background,
 }) {
   return (
     <ImageContainer>
       {path ? (
-        <Img src={`${previewBaseUrl}/${path}`} alt={alt} $size={size} />
+        <Img
+          src={`${previewBaseUrl}/${path}`}
+          alt={alt}
+          $size={size}
+          $background={background}
+        />
       ) : (
         <NoImagePlaceholder $size={size}>
           <HiPhoto />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import styled from "styled-components";
@@ -6,16 +6,11 @@ import styled from "styled-components";
 import { categoryPath } from "@/features/product-categories/categoryPath";
 import { productsKeys } from "@/features/products/queryKeyFactory";
 import {
-  BrandField,
-  ProductEanField,
-} from "@/features/products/BrandProductFields";
-import { useBrandProductOptions } from "@/features/products/useBrandProductOptions";
-import {
   getProductPhotoError,
   updateProduct,
   uploadProductFeaturedPhoto,
 } from "@/services/apiProducts";
-import { S3_STORAGE_URL } from "@/utils/constants";
+import { PRODUCT_STATUSES, S3_STORAGE_URL } from "@/utils/constants";
 import Button from "@/ui/Button";
 import ButtonGroup from "@/ui/ButtonGroup";
 import Form from "@/ui/Form";
@@ -23,20 +18,38 @@ import FormRow from "@/ui/FormRow";
 import Heading from "@/ui/Heading";
 import ImageDetail from "@/ui/ImageDetail";
 import ImageUploader from "@/ui/ImageUploader";
+import Select from "@/ui/Select";
+import CatalogFields from "./CatalogFields";
+import CreateMissingProduct from "./CreateMissingProduct";
+import { catalogChanges, catalogValues } from "./catalogValues";
+import { findProducts, toProductOption } from "./findProducts";
+import { hasBackground, PHOTO_PREVIEW_BACKGROUND } from "./photoBackground";
 
 const Dialog = styled.div`
   display: grid;
+  align-content: start;
   gap: 1.2rem;
   width: min(80rem, 78vw);
+  /* Room for the search results, cut at the edge of the window otherwise */
+  min-height: 34rem;
   & form {
     width: 100%;
+    /* The lists open past the last field: the window scrolls to them */
+    overflow: visible;
   }
-  & form > div {
+  & form > div,
+  & > div {
     grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
   }
   & form > p {
     margin-block: 1rem;
   }
+`;
+
+const Warning = styled.p`
+  margin-top: 0.8rem;
+  font-weight: 600;
+  color: var(--color-yellow-800);
 `;
 
 export default function AddCategoryProduct({
@@ -45,15 +58,22 @@ export default function AddCategoryProduct({
   onCloseModal,
 }) {
   const queryClient = useQueryClient();
-  const [brandId, setBrandId] = useState(null);
-  const [selectedEan, setSelectedEan] = useState(null);
+  // The option picked in the search: a product, or a barcode to create
+  const [option, setOption] = useState(null);
   const [photo, setPhoto] = useState(null);
+  const [photoHasBackground, setPhotoHasBackground] = useState(false);
+  const latestPhoto = useRef(null);
   const [uploadedProduct, setUploadedProduct] = useState(null);
-  const brandProducts = useBrandProductOptions(brandId, "FOOD");
-  const selected =
-    uploadedProduct ||
-    brandProducts.data?.find((option) => option.value === selectedEan)?.product;
+  // Edited label and chains, null until one is changed
+  const [edits, setEdits] = useState(null);
+  const selected = uploadedProduct || option?.product;
   const inCategory = selected?.category_id === category.id;
+  const values = edits ?? catalogValues(selected);
+  const changes = selected ? catalogChanges(selected, values) : {};
+  if (selected && !inCategory) changes.category_id = category.id;
+  const hasChanges = Object.keys(changes).length > 0;
+  const notVegan = selected && !inCategory && selected.status !== "VEGAN";
+  const notFood = selected && selected.product_type !== "FOOD";
   const source = categories.find((item) => item.id === selected?.category_id);
   const currentPhoto = selected?.featured_photo || selected?.image;
   const photoError = getProductPhotoError(photo);
@@ -66,14 +86,12 @@ export default function AddCategoryProduct({
         setUploadedProduct(product);
         setPhoto(null);
       }
-      if (product.category_id !== category.id) {
-        await updateProduct(product.id, { category_id: category.id });
-      }
+      if (hasChanges) await updateProduct(product.id, changes);
     },
     onSuccess: () => {
       toast.success(
         inCategory
-          ? "Image enregistrée."
+          ? "Produit mis à jour."
           : "Produit enregistré dans la catégorie.",
       );
       onCloseModal();
@@ -84,14 +102,32 @@ export default function AddCategoryProduct({
   const submitDisabled =
     save.isPending ||
     !selected ||
+    notVegan ||
+    notFood ||
     Boolean(photoError) ||
-    (!photo && (needsFeaturedPhoto || inCategory));
+    (!photo && !hasChanges) ||
+    (!photo && !inCategory && needsFeaturedPhoto);
 
-  function resetSelection(ean = null) {
-    setSelectedEan(ean);
-    setPhoto(null);
-    setUploadedProduct(null);
+  function choosePhoto(file) {
     save.reset();
+    setPhoto(file);
+    setPhotoHasBackground(false);
+    latestPhoto.current = file;
+    if (!file) return;
+    hasBackground(file).then(
+      (result) => {
+        if (latestPhoto.current === file) setPhotoHasBackground(result);
+      },
+      // Unreadable here: the API checks it when it is sent
+      () => {},
+    );
+  }
+
+  function selectOption(newOption) {
+    setOption(newOption);
+    choosePhoto(null);
+    setUploadedProduct(null);
+    setEdits(null);
   }
 
   function submit(event) {
@@ -100,84 +136,115 @@ export default function AddCategoryProduct({
   }
 
   let action = source ? "Déplacer" : "Ajouter";
-  if (inCategory) action = "Enregistrer l’image";
+  if (inCategory) action = "Enregistrer";
 
   return (
     <Dialog role="dialog" aria-label="Ajouter un produit">
       <Heading as="h2">Ajouter un produit</Heading>
       <p>{categoryPath(category)}</p>
-      <Form type="modal" onSubmit={submit}>
-        <BrandField
-          brandId={brandId}
-          onChange={(id) => {
-            setBrandId(id);
-            resetSelection();
-          }}
+      <FormRow
+        label="Produit"
+        hint="Code-barres, ou mots du nom et de la marque."
+      >
+        <Select
+          name="alternative-product"
+          aria-label="Produit"
+          getOptions={findProducts}
+          selection={option}
+          onChange={(_, newOption) => selectOption(newOption)}
+          placeHolder="Rechercher un produit"
           disabled={save.isPending}
         />
-        <ProductEanField
-          key={brandId}
-          ean={selectedEan}
-          lookup={brandProducts}
-          disabled={save.isPending}
-          onChange={resetSelection}
-          emptyMessage="Aucun produit alimentaire pour cette marque."
+      </FormRow>
+      {option?.createEan && (
+        <CreateMissingProduct
+          key={option.createEan}
+          ean={option.createEan}
+          onCreated={(product) => selectOption(toProductOption(product))}
         />
-        <FormRow
-          label="Photo principale"
-          error={photoError}
-          hint={
-            needsFeaturedPhoto &&
-            "Une photo principale est requise pour ajouter ce produit à la sous-catégorie."
-          }
-        >
-          <div>
-            <ImageUploader
-              key={`${brandId}-${selectedEan}-${selected?.featured_photo ?? ""}`}
-              id="alternative-image"
-              disabled={save.isPending || !selected}
-              onUpload={(file) => {
-                save.reset();
-                setPhoto(file);
-              }}
-              required={needsFeaturedPhoto && !photo}
-            />
-            {!photo && currentPhoto && (
-              <ImageDetail
-                path={currentPhoto}
-                previewBaseUrl={S3_STORAGE_URL}
-                alt="Image du produit"
-                size={8}
+      )}
+      {selected && (
+        <Form type="modal" onSubmit={submit}>
+          <FormRow
+            label="Photo principale"
+            error={photoError}
+            hint={
+              needsFeaturedPhoto &&
+              "Une photo principale est requise pour ajouter ce produit à la catégorie."
+            }
+          >
+            <div>
+              <ImageUploader
+                key={`${selected.id}-${selected.featured_photo ?? ""}`}
+                id="alternative-image"
+                disabled={save.isPending}
+                onUpload={choosePhoto}
+                previewBackground={PHOTO_PREVIEW_BACKGROUND}
+                required={needsFeaturedPhoto && !photo}
               />
-            )}
-          </div>
-        </FormRow>
-        {inCategory && <p>Déjà dans cette catégorie.</p>}
-        {source && !inCategory && (
-          <p>Catégorie actuelle · {categoryPath(source)}</p>
-        )}
-        {save.isError && (
-          <p role="alert">
-            {uploadedProduct && !photo && "La photo principale est enregistrée. "}
-            {save.error.message}
-          </p>
-        )}
-        <FormRow>
-          <ButtonGroup $variation="end" $wrap="wrap">
-            <Button
-              type="button"
-              $variation="secondary"
-              disabled={save.isPending}
-              onClick={onCloseModal}
-            >
-              Fermer
-            </Button>
-            <Button type="submit" disabled={submitDisabled}>
-              {action}
-            </Button>
-          </ButtonGroup>
-        </FormRow>
-      </Form>
+              {photoHasBackground && (
+                <Warning role="alert">
+                  Cette image n&apos;a pas de fond transparent. Il faut une
+                  photo détourée, en PNG ou en WebP.
+                </Warning>
+              )}
+              {!photo && currentPhoto && (
+                <ImageDetail
+                  path={currentPhoto}
+                  previewBaseUrl={S3_STORAGE_URL}
+                  alt="Image du produit"
+                  size={8}
+                  background={PHOTO_PREVIEW_BACKGROUND}
+                />
+              )}
+            </div>
+          </FormRow>
+          <CatalogFields
+            ean={selected.ean}
+            values={values}
+            onChange={setEdits}
+            disabled={save.isPending}
+          />
+          {notVegan && (
+            <p role="alert">
+              Ce produit a le statut « {PRODUCT_STATUSES[selected.status].label}{" "}
+              ». Seul un produit vegan peut être ajouté aux alternatives.
+            </p>
+          )}
+          {notFood && (
+            <p role="alert">
+              Ce produit n&apos;est pas un produit alimentaire.
+            </p>
+          )}
+          {inCategory && <p>Déjà dans cette catégorie.</p>}
+          {source && !inCategory && (
+            <p>Catégorie actuelle · {categoryPath(source)}</p>
+          )}
+          {save.isError && (
+            <p role="alert">
+              {uploadedProduct &&
+                !photo &&
+                "La photo principale est enregistrée. "}
+              {save.error.message}
+            </p>
+          )}
+          <FormRow>
+            <ButtonGroup $variation="end" $wrap="wrap">
+              <Button
+                type="button"
+                $variation="secondary"
+                disabled={save.isPending}
+                onClick={onCloseModal}
+              >
+                Fermer
+              </Button>
+              <Button type="submit" disabled={submitDisabled}>
+                {action}
+              </Button>
+            </ButtonGroup>
+          </FormRow>
+        </Form>
+      )}
     </Dialog>
   );
 }

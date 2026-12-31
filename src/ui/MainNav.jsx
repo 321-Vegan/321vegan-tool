@@ -13,6 +13,7 @@ import {
   HiOutlineTrophy,
   HiOutlineRectangleGroup,
   HiOutlineFolderOpen,
+  HiOutlineShoppingCart,
   HiOutlineCheckCircle,
   HiOutlineShieldCheck,
   HiOutlineDocumentCheck,
@@ -231,6 +232,14 @@ function MainNav() {
                 <span>Alternatives</span>
               </NestedNavLink>
             </li>
+            {hasAccess("contributor") && (
+              <li>
+                <NestedNavLink to="/retail-chains">
+                  <HiOutlineShoppingCart />
+                  <span>Enseignes</span>
+                </NestedNavLink>
+              </li>
+            )}
             {hasAccess("admin") && (
               <li>
                 <NestedNavLink to="/interesting-products">

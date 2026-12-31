@@ -44,6 +44,7 @@ import Publisher from "@/pages/Publisher";
 import Register from "@/pages/Register";
 import ResetPassword from "@/pages/ResetPassword";
 import Restaurant from "@/pages/Restaurant";
+import RetailChains from "@/pages/RetailChains";
 import RestaurantReviews from "@/pages/RestaurantReviews";
 import Restaurants from "@/pages/Restaurants";
 import RestaurantSuggestions from "@/pages/RestaurantSuggestions";
@@ -120,6 +121,14 @@ function App() {
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="products" element={<Products />} />
                 <Route path="alternatives" element={<Alternatives />} />
+                <Route
+                  path="retail-chains"
+                  element={
+                    <ProtectedRouteRole role="contributor">
+                      <RetailChains />
+                    </ProtectedRouteRole>
+                  }
+                />
                 <Route path="products/:productId" element={<Product />} />
                 <Route
                   path="interesting-products"

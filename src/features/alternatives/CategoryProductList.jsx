@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
 
+import { categoryPath } from "@/features/product-categories/categoryPath";
 import { interestingProductsKeys } from "@/features/interesting-products/queryKeyFactory";
 import { productsKeys } from "@/features/products/queryKeyFactory";
 import { getSearchInterestingProducts } from "@/services/apiInterestingProducts";
 import { getSearchProducts } from "@/services/apiProducts";
+import CatalogTags from "./CatalogTags";
 import ProductCategoryActions from "./ProductCategoryActions";
 import ButtonText from "@/ui/ButtonText";
 import ImageDetail from "@/ui/ImageDetail";
@@ -55,11 +57,6 @@ export function FoodProductList({
     { field: "product_type", value: "FOOD" },
     { field: "category_id", value: category.id },
   ];
-  const destinations = canEdit
-    ? categories.filter(
-        (item) => item.parent_category_id != null && item.id !== category.id,
-      )
-    : null;
   const title = `Produits de ${category.name}`;
   return (
     <CategoryProductList
@@ -69,7 +66,27 @@ export function FoodProductList({
       queryKeys={productsKeys}
       search={getSearchProducts}
       imageBaseUrl={S3_STORAGE_URL}
-      destinations={destinations}
+      destinations={canEdit ? categories : null}
+      showCatalog
+    />
+  );
+}
+
+// The alternatives of every category with something to fill in: "bio",
+// "retail_chains" or "any".
+export function MissingCatalogList({ missing, categories, canEdit }) {
+  return (
+    <CategoryProductList
+      key={missing}
+      title="Produits à compléter"
+      filters={[{ field: "catalog_missing", value: missing }]}
+      queryKeys={productsKeys}
+      search={getSearchProducts}
+      imageBaseUrl={S3_STORAGE_URL}
+      destinations={canEdit ? categories : null}
+      categories={categories}
+      empty="Rien à compléter ici. 💚"
+      showCatalog
     />
   );
 }
@@ -98,12 +115,18 @@ function CategoryProductList({
   search,
   imageBaseUrl,
   destinations,
+  showCatalog = false,
+  // To show the category of each product
+  categories,
+  empty = null,
 }) {
   const [page, setPage] = useState(1);
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: queryKeys.list(filters, sortBy, page, size),
     queryFn: () => search({ filters, sortBy, page, size }),
   });
+  const categoriesById =
+    categories && new Map(categories.map((item) => [item.id, item]));
   const pages = data && Math.max(1, Math.ceil(data.count / size));
 
   // A move or removal can empty the last page while this branch is open.
@@ -120,7 +143,7 @@ function CategoryProductList({
     );
   if (isPending || page > pages)
     return <p role="status">{title} · Chargement…</p>;
-  if (!data.count) return null;
+  if (!data.count) return empty && <p>{empty}</p>;
 
   return (
     <section aria-label={title}>
@@ -141,12 +164,20 @@ function CategoryProductList({
                     .filter(Boolean)
                     .join(" · ")}
                 </small>
+                {categoriesById?.has(product.category_id) && (
+                  <small>
+                    {categoryPath(categoriesById.get(product.category_id))}
+                  </small>
+                )}
+                {showCatalog && <CatalogTags product={product} />}
               </div>
             </ProductSummary>
             {destinations && (
               <ProductCategoryActions
                 product={product}
-                destinations={destinations}
+                destinations={destinations.filter(
+                  ({ id }) => id !== product.category_id,
+                )}
               />
             )}
           </li>
