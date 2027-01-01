@@ -18,7 +18,7 @@ import Tooltip from "@/ui/Tooltip";
 import CreateCheckingForm from "./CreateCheckingForm";
 import UpdateCheckingForm from "./UpdateCheckingForm";
 import CheckingTable from "./CheckingTable";
-import GenerateCheckingMessage from "./GenerateCheckingMessage";
+import CheckingMessageSwitch from "./CheckingMessageSwitch";
 import {
   HiArrowTopRightOnSquare,
   HiEye,
@@ -181,7 +181,7 @@ function CheckingProductTableRow({ product }) {
         </Modal.Window>
 
         <Modal.Window name="generate-email">
-          <GenerateCheckingMessage product={product} />
+          <CheckingMessageSwitch product={product} />
         </Modal.Window>
 
         <Modal.Window name="register-request">

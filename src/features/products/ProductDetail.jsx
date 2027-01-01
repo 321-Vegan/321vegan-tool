@@ -19,7 +19,7 @@ import Spinner from "@/ui/Spinner";
 import UpdateProductForm from "./UpdateProductForm";
 import ProductInfo from "./ProductInfo";
 import CreateCheckingForm from "@/features/checkings/CreateCheckingForm";
-import GenerateCheckingMessage from "@/features/checkings/GenerateCheckingMessage";
+import CheckingMessageSwitch from "@/features/checkings/CheckingMessageSwitch";
 
 function ProductDetail() {
   const navigate = useNavigate();
@@ -104,7 +104,7 @@ function ProductDetail() {
         </Modal.Window>
 
         <Modal.Window name="generate-email">
-          <GenerateCheckingMessage product={product} />
+          <CheckingMessageSwitch product={product} />
         </Modal.Window>
 
         <Modal.Window name="register-request">

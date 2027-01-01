@@ -13,7 +13,7 @@ import ProductLockedBox from "@/features/products/ProductLockedBox";
 import UpdateProductForm from "@/features/products/UpdateProductForm";
 import { useProductByEan } from "@/features/products/useProductByEan";
 import { useProductLock } from "@/features/products/useProductLock";
-import GenerateCheckingMessage from "./GenerateCheckingMessage";
+import CheckingMessageSwitch from "./CheckingMessageSwitch";
 import { isToContact } from "./useContactSessionProducts";
 import { useRegisterContact } from "./useRegisterContact";
 
@@ -118,7 +118,7 @@ function ContactSessionCard({ ean, onClose, onSkip }) {
         </SessionActions>
 
         <Modal.Window name="generate-message">
-          <GenerateCheckingMessage product={product} />
+          <CheckingMessageSwitch product={product} />
         </Modal.Window>
 
         <Modal.Window name="edit">
